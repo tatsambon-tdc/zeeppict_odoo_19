@@ -1,0 +1,457 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- ============================================================================
+        TEMPLATES SITE WEB - AGRANDISSEMENTS E-COMMERCE
+        ============================================================================ -->
+        
+        <!-- Page d'accueil agrandissements -->
+        <template id="website_agrandissement_home" name="Accueil Agrandissements">
+            <t t-call="website.layout">
+                <div class="container-fluid agrandissement-home">
+                    <!-- Hero Section -->
+                    <div class="hero-section text-center py-5">
+                        <div class="container">
+                            <h1 class="display-4">Agrandissements Photos Personnalisés</h1>
+                            <p class="lead">Créez des agrandissements uniques avec nos designs exclusifs</p>
+                            <a href="/shop" class="btn btn-primary btn-lg">
+                                <i class="fa fa-shopping-cart"></i> Voir le catalogue
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- Catégories populaires -->
+                    <div class="categories-section py-5">
+                        <div class="container">
+                            <h2 class="text-center mb-4">Nos Catégories</h2>
+                            <div class="row">
+                                <t t-foreach="request.env['photo.category'].search([('active', '=', True)])" t-as="category">
+                                    <div class="col-md-4 mb-4">
+                                        <div class="category-card text-center">
+                                            <div class="category-icon">
+                                                <i class="fa fa-image fa-3x"></i>
+                                            </div>
+                                            <h4><t t-esc="category.name"/></h4>
+                                            <p><t t-esc="category.description"/></p>
+                                            <a t-att-href="'/shop?category=' + str(category.id)" 
+                                               class="btn btn-outline-primary">
+                                                Voir les designs
+                                            </a>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Designs en vedette -->
+                    <div class="featured-section py-5 bg-light">
+                        <div class="container">
+                            <h2 class="text-center mb-4">Designs en Vedette</h2>
+                            <div class="row">
+                                <t t-foreach="request.env['product.template'].search([('is_featured', '=', True), ('is_agrandissement_product', '=', True)], limit=6)" t-as="product">
+                                    <div class="col-md-4 mb-4">
+                                        <div class="product-card">
+                                            <div class="product-image">
+                                                <img t-if="product.design_id and product.design_id.image" 
+                                                     t-att-src="'/web/image/design/' + str(product.design_id.id) + '/image'"
+                                                     class="img-fluid" alt="Design"/>
+                                                <img t-else="" t-att-src="'/web/image/product.template/' + str(product.id) + '/image_1024'"
+                                                     class="img-fluid" alt="Product"/>
+                                            </div>
+                                            <div class="product-info p-3">
+                                                <h5><t t-esc="product.name"/></h5>
+                                                <p class="price">
+                                                    À partir de <strong><t t-esc="product.min_price"/> €</strong>
+                                                </p>
+                                                <a t-att-href="'/shop/product/' + str(product.id)" 
+                                                   class="btn btn-primary btn-block">
+                                                    Configurer
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Comment ça marche -->
+                    <div class="how-it-works py-5">
+                        <div class="container">
+                            <h2 class="text-center mb-5">Comment ça marche ?</h2>
+                            <div class="row">
+                                <div class="col-md-3 text-center">
+                                    <div class="step">
+                                        <div class="step-number">1</div>
+                                        <h4>Choisissez un design</h4>
+                                        <p>Parcourez notre catalogue de designs exclusifs</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 text-center">
+                                    <div class="step">
+                                        <div class="step-number">2</div>
+                                        <h4>Configurez votre agrandissement</h4>
+                                        <p>Sélectionnez dimension, support et personnalisez</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 text-center">
+                                    <div class="step">
+                                        <div class="step-number">3</div>
+                                        <h4>Ajoutez au panier</h4>
+                                        <p>Votre agrandissement est prêt à commander</p>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 text-center">
+                                    <div class="step">
+                                        <div class="step-number">4</div>
+                                        <h4>Recevez votre création</h4>
+                                        <p>Livraison rapide &amp; soignée</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <style>
+                    .dimension-options, .support-options {
+                        margin-top: 10px;
+                    }
+                    .form-check-inline {
+                        margin-right: 20px;
+                        margin-bottom: 10px;
+                    }
+                    .form-check-input:checked + .form-check-label {
+                        font-weight: bold;
+                        color: #007bff;
+                    }
+                    .price-calculator {
+                        background: #f8f9fa;
+                        padding: 15px;
+                        border-radius: 8px;
+                        border: 2px solid #e9ecef;
+                    }
+                    .price-calculator h3 {
+                        color: #28a745;
+                        margin-bottom: 5px;
+                    }
+                    #calculated-price {
+                        font-size: 1.5em;
+                        font-weight: bold;
+                        color: #28a745;
+                    }
+                </style>
+            </t>
+        </template>
+
+        <!-- Page catalogue designs -->
+        <template id="website_design_catalog" name="Catalogue Designs">
+            <t t-call="website.layout">
+                <div class="container-fluid">
+                    <!-- Filtres -->
+                    <div class="filters-section py-3 bg-light">
+                        <div class="container">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <select class="form-control" id="category-filter">
+                                        <option value="">Toutes les catégories</option>
+                                        <t t-foreach="request.env['photo.category'].search([('active', '=', True)])" t-as="category">
+                                            <option t-att-value="category.id"><t t-esc="category.name"/></option>
+                                        </t>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-control" id="price-filter">
+                                        <option value="">Tous les prix</option>
+                                        <option value="0-20">0 - 20 €</option>
+                                        <option value="20-50">20 - 50 €</option>
+                                        <option value="50-100">50 - 100 €</option>
+                                        <option value="100+">100+ €</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-control" id="sort-filter">
+                                        <option value="name">Nom</option>
+                                        <option value="price_asc">Prix croissant</option>
+                                        <option value="price_desc">Prix décroissant</option>
+                                        <option value="featured">En vedette</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-primary btn-block" onclick="applyFilters()">
+                                        <i class="fa fa-filter"></i> Filtrer
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Grille produits -->
+                    <div class="products-grid py-4">
+                        <div class="container">
+                            <div class="row" id="products-container">
+                                <t t-foreach="request.env['product.template'].search([('is_agrandissement_product', '=', True)])" t-as="product">
+                                    <div class="col-md-4 col-lg-3 mb-4 product-item" 
+                                         t-att-data-category="product.category_id.id if product.category_id else ''"
+                                         t-att-data-price="product.min_price">
+                                        <div class="product-card h-100">
+                                            <div class="product-image">
+                                                <img t-if="product.design_id and product.design_id.image" 
+                                                     t-att-src="'/web/image/design/' + str(product.design_id.id) + '/image'"
+                                                     class="img-fluid" alt="Design"/>
+                                                <img t-else="" t-att-src="'/web/image/product.template/' + str(product.id) + '/image_1024'"
+                                                     class="img-fluid" alt="Product"/>
+                                                <div class="product-overlay">
+                                                    <a t-att-href="'/shop/product/' + str(product.id)" 
+                                                       class="btn btn-primary">
+                                                        <i class="fa fa-cog"></i> Configurer
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            <div class="product-info p-3">
+                                                <h5 class="product-title">
+                                                    <a t-att-href="'/shop/product/' + str(product.id)">
+                                                        <t t-esc="product.name"/>
+                                                    </a>
+                                                </h5>
+                                                <div class="product-category" t-if="product.category_id">
+                                                    <span class="badge badge-secondary">
+                                                        <t t-esc="product.category_id.name"/>
+                                                    </span>
+                                                </div>
+                                                <div class="product-price">
+                                                    <span class="price-from" t-if="product.min_price != product.max_price">
+                                                        À partir de <strong><t t-esc="product.min_price"/> €</strong>
+                                                    </span>
+                                                    <span class="price-fixed" t-else="">
+                                                        <strong><t t-esc="product.list_price"/> €</strong>
+                                                    </span>
+                                                </div>
+                                                <div class="product-features">
+                                                    <small class="text-muted">
+                                                        <i class="fa fa-clock-o"></i> 
+                                                        Livraison en <t t-esc="product.delivery_time"/> jours
+                                                    </small>
+                                                    <t t-if="product.is_featured">
+                                                        <br/><small class="text-warning">
+                                                            <i class="fa fa-star"></i> En vedette
+                                                        </small>
+                                                    </t>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <style>
+                    .dimension-options, .support-options {
+                        margin-top: 10px;
+                    }
+                    .form-check-inline {
+                        margin-right: 20px;
+                        margin-bottom: 10px;
+                    }
+                    .form-check-input:checked + .form-check-label {
+                        font-weight: bold;
+                        color: #007bff;
+                    }
+                    .price-calculator {
+                        background: #f8f9fa;
+                        padding: 15px;
+                        border-radius: 8px;
+                        border: 2px solid #e9ecef;
+                    }
+                    .price-calculator h3 {
+                        color: #28a745;
+                        margin-bottom: 5px;
+                    }
+                    #calculated-price {
+                        font-size: 1.5em;
+                        font-weight: bold;
+                        color: #28a745;
+                    }
+                </style>
+                <script type="text/javascript">
+                    window.PHOTO_PRIX_DICT = <t t-raw="prix_dict"/>;
+                    console.log('Prix dict chargé:', window.PHOTO_PRIX_DICT);
+                    
+                    $(function() {
+                        function updatePrice() {
+                            var dimId = $('input[name="dimension_id"]:checked').val();
+                            var supId = $('input[name="support_id"]:checked').val();
+                            var prix = 0.0;
+                            
+                            console.log('UpdatePrice - dimId:', dimId, 'supId:', supId);
+                            
+                            if (window.PHOTO_PRIX_DICT &amp;&amp; dimId &amp;&amp; supId) {
+                                var key = '(' + dimId + ', ' + supId + ')';
+                                prix = window.PHOTO_PRIX_DICT[key] || 0.0;
+                                console.log('Clé recherchée:', key, 'Prix trouvé:', prix);
+                            } else {
+                                console.log('Données manquantes - PHOTO_PRIX_DICT:', !!window.PHOTO_PRIX_DICT, 'dimId:', dimId, 'supId:', supId);
+                            }
+                            
+                            $('#calculated-price').text(prix.toFixed(2));
+                        }
+                        
+                        // Événements pour les radio buttons
+                        $('input[name="dimension_id"]').on('change', function() {
+                            console.log('Dimension changée:', $(this).val());
+                            updatePrice();
+                        });
+                        
+                        $('input[name="support_id"]').on('change', function() {
+                            console.log('Support changé:', $(this).val());
+                            updatePrice();
+                        });
+                        
+                        // Initialisation
+                        updatePrice();
+                    });
+                </script>
+            </t>
+        </template>
+
+        <!-- Page configuration produit -->
+        <template id="website_product_configurator" name="Configurateur Produit">
+            <t t-call="website.layout">
+                <script type="text/javascript">
+                    window.PHOTO_PRIX_DICT = <t t-raw="prix_dict"/>;
+                    console.log('Prix dict chargé:', window.PHOTO_PRIX_DICT);
+                </script>
+                <div class="container py-4">
+                    <div class="row">
+                        <!-- Image du design -->
+                        <div class="col-md-6">
+                            <div class="design-preview">
+                                <img t-if="product.design_id and product.design_id.image" 
+                                     t-att-src="'/web/image/design/' + str(product.design_id.id) + '/image'"
+                                     class="img-fluid" alt="Design"/>
+                                <img t-else="" t-att-src="'/web/image/product.template/' + str(product.id) + '/image_1024'"
+                                     class="img-fluid" alt="Product"/>
+                            </div>
+                        </div>
+                        
+                        <!-- Configuration -->
+                        <div class="col-md-6">
+                            <div class="product-configurator">
+                                <h1><t t-esc="product.name"/></h1>
+                                
+                                <div class="product-description mb-4">
+                                    <p><t t-esc="product.description_sale or ''"/></p>
+                                </div>
+                                
+                                <form action="/agrandissement/add_to_cart" method="post" enctype="multipart/form-data" class="config-form" id="add-to-cart-form">
+                                    <input type="hidden" name="product_id" t-att-value="product.id"/>
+                                    <input type="hidden" name="quantity" value="1"/>
+                                    
+                                    <!-- Sélection dimension -->
+                                    <div class="form-group">
+                                        <label>Dimension :</label>
+                                        <div class="dimension-options">
+                                            <t t-foreach="product.get_available_dimensions()" t-as="dimension">
+                                                <div class="form-check form-check-inline">
+                                                    <input class="form-check-input" type="radio" 
+                                                           name="dimension_id" t-att-id="'dimension_' + str(dimension.id)" 
+                                                           t-att-value="dimension.id" required="required"/>
+                                                    <label class="form-check-label" t-att-for="'dimension_' + str(dimension.id)">
+                                                        <t t-esc="dimension.name"/> (<t t-esc="dimension.longueur"/>x<t t-esc="dimension.largeur"/> cm)
+                                                    </label>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Sélection support -->
+                                    <div class="form-group">
+                                        <label>Support :</label>
+                                        <div class="support-options">
+                                            <t t-foreach="product.get_available_supports()" t-as="support">
+                                                <div class="form-check form-check-inline">
+                                                    <input class="form-check-input" type="radio" 
+                                                           name="support_id" t-att-id="'support_' + str(support.id)" 
+                                                           t-att-value="support.id" required="required"/>
+                                                    <label class="form-check-label" t-att-for="'support_' + str(support.id)">
+                                                        <t t-esc="support.matiere"/>
+                                                    </label>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Texte personnalisé -->
+                                    <div class="form-group" t-if="product.allow_customization">
+                                        <label for="texte_personnalise">Texte personnalisé :</label>
+                                        <textarea class="form-control" name="texte_personnalise" id="texte_personnalise" 
+                                                  rows="3" placeholder="Ajoutez votre texte personnalisé..."></textarea>
+                                        <small class="form-text text-muted">
+                                            <t t-esc="product.customization_instructions or ''"/>
+                                        </small>
+                                    </div>
+                                    
+                                    <!-- Upload multi-images -->
+                                    <div class="form-group">
+                                        <label for="user_images">Vos images à imprimer :</label>
+                                        <input type="file" class="form-control" name="user_images" id="user_images" accept="image/*" multiple="multiple" required="required"/>
+                                        <small class="form-text text-muted">
+                                            Formats acceptés : JPG, PNG, etc. (plusieurs fichiers possibles)
+                                        </small>
+                                    </div>
+                                    
+                                    <!-- Prix calculé -->
+                                    <div class="price-calculator mb-4">
+                                        <h3>Prix : <span id="calculated-price">--</span> €</h3>
+                                        <small class="text-muted">
+                                            Livraison en <t t-esc="product.delivery_time"/> jours
+                                        </small>
+                                    </div>
+                                    
+                                    <!-- Bouton ajouter au panier -->
+                                    <button type="submit" class="btn btn-success btn-lg btn-block" id="add-to-cart-btn">
+                                        <i class="fa fa-shopping-cart"></i> Ajouter au panier
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <style>
+                    .dimension-options, .support-options {
+                        margin-top: 10px;
+                    }
+                    .form-check-inline {
+                        margin-right: 20px;
+                        margin-bottom: 10px;
+                    }
+                    .form-check-input:checked + .form-check-label {
+                        font-weight: bold;
+                        color: #007bff;
+                    }
+                    .price-calculator {
+                        background: #f8f9fa;
+                        padding: 15px;
+                        border-radius: 8px;
+                        border: 2px solid #e9ecef;
+                    }
+                    .price-calculator h3 {
+                        color: #28a745;
+                        margin-bottom: 5px;
+                    }
+                    #calculated-price {
+                        font-size: 1.5em;
+                        font-weight: bold;
+                        color: #28a745;
+                    }
+                </style>
+            </t>
+        </template>
+
+
+    </data>
+</odoo> 

@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue liste pour les designs -->
+    <record id="view_design_tree" model="ir.ui.view">
+        <field name="name">design.list</field>
+        <field name="model">photo.design</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="category_id"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue liste pour les utilisateurs limités -->
+    <record id="view_design_tree_limited" model="ir.ui.view">
+        <field name="name">design.list.limited</field>
+        <field name="model">photo.design</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="category_id"/>
+                <field name="rating"/>
+                <field name="create_date"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue formulaire pour les designs -->
+    <record id="view_design_form" model="ir.ui.view">
+        <field name="name">design.form</field>
+        <field name="model">photo.design</field>
+
+        <field name="arch" type="xml">
+            <form string="Design">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Nom du design"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Design">
+                            <field name="image" widget="image" class="oe_avatar"/>
+                            <field name="image_illustration" widget="image" class="oe_avatar"/>
+                            <field name="category_id" domain="[('active', '=', True)]"/>
+                        </group>
+                        <group string="Informations">
+                            <field name="note_moyenne" readonly="1"/>
+                            <field name="creator" readonly="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        <field name="active"/>
+                    </group>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue formulaire pour les utilisateurs limités -->
+    <record id="view_design_form_limited" model="ir.ui.view">
+        <field name="name">design.form.limited</field>
+        <field name="model">photo.design</field>
+
+        <field name="arch" type="xml">
+            <form string="Design">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Nom du design" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Design">
+                            <field name="image" widget="image" class="oe_avatar" readonly="1"/>
+                            <field name="image_illustration" widget="image" class="oe_avatar" readonly="1"/>
+                            <field name="category_id" readonly="1"/>
+                        </group>
+                        <group string="Statistiques">
+                            <field name="rating" readonly="1"/>
+                            <field name="creator" readonly="1"/>
+                            <field name="create_date" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Informations" name="info">
+                            <group>
+                                <field name="active" readonly="1"/>
+                                <field name="write_date" readonly="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue recherche pour les designs -->
+    <record id="view_design_search" model="ir.ui.view">
+        <field name="name">design.search</field>
+        <field name="model">photo.design</field>
+
+        <field name="arch" type="xml">
+            <search string="Rechercher des designs">
+                <field name="name"/>
+                <field name="category_id"/>
+                <field name="creator"/>
+                <filter string="Actifs" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Archivés" name="inactive" domain="[('active', '=', False)]"/>
+                <separator/>
+                <filter string="Catégorie" name="group_category" context="{'group_by': 'category_id'}"/>
+                <filter string="Créateur" name="group_creator" context="{'group_by': 'creator'}"/>
+                <filter string="Société" name="group_company" context="{'group_by': 'company_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Vue recherche pour les utilisateurs limités -->
+    <record id="view_design_search_limited" model="ir.ui.view">
+        <field name="name">design.search.limited</field>
+        <field name="model">photo.design</field>
+
+        <field name="arch" type="xml">
+            <search string="Rechercher mes designs">
+                <field name="name"/>
+                <field name="category_id"/>
+                <filter string="Actifs" name="active" domain="[('active', '=', True)]"/>
+                <separator/>
+                <filter string="Catégorie" name="group_category" context="{'group_by': 'category_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action fenêtre pour les designs -->
+    <record id="action_design" model="ir.actions.act_window">
+        <field name="name">Designs</field>
+        <field name="res_model">photo.design</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créez votre premier design !
+            </p>
+            <p>
+                Ajoutez des designs et templates pour vos agrandissements photos.
+            </p>
+        </field>
+    </record>
+
+    <!-- Action fenêtre pour les utilisateurs limités -->
+    <record id="action_design_limited" model="ir.actions.act_window">
+        <field name="name">Mes Designs</field>
+        <field name="res_model">photo.design</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_design_tree_limited')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_design_form_limited')})]"/>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Vous n'avez pas encore créé de designs !
+            </p>
+            <p>
+                Consultez vos designs et le nombre d'agrandissements qui les utilisent.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu pour les designs -->
+    <menuitem id="menu_design" name="Designs" parent="agrandissement_photo.menu_agrandissement_photo_root" action="action_design" sequence="20"/>
+    
+    <!-- Menu pour les utilisateurs limités -->
+    <menuitem id="menu_design_limited" name="Mes Designs" parent="agrandissement_photo.menu_agrandissement_photo_root" action="action_design_limited" sequence="20" groups="agrandissement_photo.group_agrandissement_photo_limited_user"/>
+</odoo>

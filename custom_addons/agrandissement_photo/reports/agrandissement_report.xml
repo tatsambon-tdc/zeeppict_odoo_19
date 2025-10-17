@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- ========================================
+             RAPPORT AGRANDISSEMENT - QWEB
+             ======================================== -->
+        
+        <!-- Template du rapport -->
+        <template id="agrandissement_report_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="o">
+                    <t t-call="agrandissement_photo.agrandissement_report_document"/>
+                </t>
+            </t>
+        </template>
+        
+        <!-- Template du document -->
+        <template id="agrandissement_report_document">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <!-- En-tête -->
+                    <div class="row">
+                        <div class="col-6">
+                            <h2>Agrandissement Photo</h2>
+                            <strong>Référence:</strong> <span t-field="o.name"/>
+                            <br/>
+                            <strong>État:</strong> <span t-field="o.state"/>
+                            <br/>
+                            <strong>Date de création:</strong> <span t-field="o.create_date"/>
+                        </div>
+                        <div class="col-6 text-right">
+                            <strong>Prix calculé:</strong> <span t-field="o.prix_calcule" t-options='{"widget": "monetary"}'/>
+                            <br/>
+                            <strong>Créateur:</strong> <span t-field="o.creator.name"/>
+                            <br/>
+                            <strong>Société:</strong> <span t-field="o.company_id.name"/>
+                        </div>
+                    </div>
+                    
+                    <!-- Configuration -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h4>Configuration</h4>
+                            <table class="table table-sm">
+                                <tr>
+                                    <td><strong>Design:</strong></td>
+                                    <td><span t-field="o.design_id.name"/></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Dimension:</strong></td>
+                                    <td><span t-field="o.dimension_id.name"/></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Support:</strong></td>
+                                    <td><span t-field="o.support_id.name"/> (<span t-field="o.support_id.matiere"/>)</td>
+                                </tr>
+                                <tr t-if="o.texte_personnalise">
+                                    <td><strong>Texte personnalisé:</strong></td>
+                                    <td><span t-field="o.texte_personnalise"/></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Images -->
+                    <div class="row mt-4" t-if="o.image_ids">
+                        <div class="col-12">
+                            <h4>Images téléversées</h4>
+                            <div class="row">
+                                <t t-foreach="o.image_ids" t-as="image">
+                                    <div class="col-3 mb-3">
+                                        <div class="card">
+                                            <img t-if="image.image" t-att-src="image_url" class="card-img-top" style="max-height: 150px; object-fit: cover;"/>
+                                            <div class="card-body">
+                                                <h6 class="card-title"><span t-field="image.name"/></h6>
+                                                <p class="card-text" t-if="image.description"><span t-field="image.description"/></p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Informations produit -->
+                    <div class="row mt-4" t-if="o.product_id">
+                        <div class="col-12">
+                            <h4>Informations produit</h4>
+                            <table class="table table-sm">
+                                <tr>
+                                    <td><strong>Produit:</strong></td>
+                                    <td><span t-field="o.product_id.name"/></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Code produit:</strong></td>
+                                    <td><span t-field="o.product_id.default_code"/></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Prix de vente:</strong></td>
+                                    <td><span t-field="o.product_id.list_price" t-options='{"widget": "monetary"}'/></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Traçabilité -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h4>Traçabilité</h4>
+                            <table class="table table-sm">
+                                <tr>
+                                    <td><strong>Créé par:</strong></td>
+                                    <td><span t-field="o.create_uid.name"/> le <span t-field="o.create_date"/></td>
+                                </tr>
+                                <tr t-if="o.write_uid">
+                                    <td><strong>Modifié par:</strong></td>
+                                    <td><span t-field="o.write_uid.name"/> le <span t-field="o.write_date"/></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </template>
+        
+        <!-- Action du rapport -->
+        <record id="action_agrandissement_report" model="ir.actions.report">
+            <field name="name">Rapport Agrandissement</field>
+            <field name="model">agrandissement</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">agrandissement_photo.agrandissement_report_template</field>
+            <field name="report_file">agrandissement_photo.agrandissement_report_template</field>
+            <field name="print_report_name">'Agrandissement - %s' % (object.name)</field>
+            <field name="binding_model_id" ref="model_agrandissement"/>
+            <field name="binding_type">report</field>
+        </record>
+        
+    </data>
+</odoo> 

@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- ============================================================================
+        VUES AGRANDISSEMENT - INTERFACE PRINCIPALE
+        ============================================================================ -->
+        
+        <!-- Vue form pour agrandissement -->
+        <record id="agrandissement_form_view" model="ir.ui.view">
+        <field name="name">agrandissement.form</field>
+        <field name="model">agrandissement</field>
+        <field name="arch" type="xml">
+                <form>
+                    <header>
+                        <button name="action_configure" string="Configurer" type="object" 
+                                class="oe_highlight" invisible="state != 'draft'"/>
+                        <button name="action_order" string="Commander" type="object" 
+                                class="oe_highlight" invisible="state != 'configured'"/>
+                        <button name="action_approve" string="Approuver" type="object" 
+                                class="oe_highlight" invisible="state != 'ordered'"/>
+                        <button name="action_production" string="En production" type="object" 
+                                class="oe_highlight" invisible="state != 'approved'"/>
+                        <button name="action_ship" string="Expédier" type="object" 
+                                class="oe_highlight" invisible="state != 'in_production'"/>
+                        <button name="action_cancel" string="Annuler" type="object" 
+                                invisible="state not in ('draft','configured','ordered','approved','in_production')"/>
+                        <button name="action_reset_to_draft" string="Remettre en brouillon" type="object" 
+                                invisible="state not in ('configured','cancelled')"/>
+                        <field name="state" widget="statusbar" 
+                               statusbar_visible="draft,configured,ordered,approved,in_production,shipped"/>
+                    </header>
+                <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name" placeholder="Nom de l'agrandissement"/>
+                            </h1>
+                        </div>
+                    <group>
+                            <group string="Configuration">
+                                <field name="design_id" required="1"/>
+                                <field name="dimension_id" required="1"/>
+                                <field name="support_id" required="1"/>
+                        <field name="prix_calcule" readonly="1"/>
+                            </group>
+                            <group string="Informations">
+                        <field name="creator" readonly="1"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                                <field name="active" invisible="1"/>
+                            </group>
+                    </group>
+                    <notebook>
+                            <page string="Personnalisation" name="customization">
+                                <field name="texte_personnalise" placeholder="Ajoutez votre texte personnalisé..."/>
+                            </page>
+                            <page string="Images" name="images">
+                                <field name="image_ids"/>
+                            </page>
+                            <page string="Intégration Produit" name="product_integration" 
+                                  invisible="not is_product">
+                                    <group>
+                                    <group string="Configuration Produit">
+                                        <field name="is_product"/>
+                                        <field name="product_type"/>
+                                        <field name="product_id" readonly="1"/>
+                                        <field name="product_tmpl_id" readonly="1"/>
+                                    </group>
+                                    <group string="Commande" invisible="not order_line_id">
+                                        <field name="order_line_id" readonly="1"/>
+                                    </group>
+                                </group>
+                            </page>
+                            <page string="Notes" name="notes">
+                                <field name="message_ids" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                    <div class="oe_chatter">
+                        <field name="message_follower_ids"/>
+                        <field name="activity_ids"/>
+                        <field name="message_ids"/>
+                    </div>
+            </form>
+        </field>
+    </record>
+
+        <!-- Vue tree pour agrandissement -->
+        <record id="agrandissement_tree_view" model="ir.ui.view">
+            <field name="name">agrandissement.tree</field>
+            <field name="model">agrandissement</field>
+        <field name="arch" type="xml">
+                <list>
+                <field name="name"/>
+                    <field name="design_id"/>
+                    <field name="dimension_id"/>
+                    <field name="support_id"/>
+                    <field name="prix_calcule"/>
+                    <field name="state" decoration-info="state == 'draft'" 
+                           decoration-warning="state == 'configured'" 
+                           decoration-success="state == 'ordered'" 
+                           decoration-muted="state == 'cancelled'"/>
+                    <field name="creator"/>
+                    <field name="create_date"/>
+                </list>
+        </field>
+    </record>
+
+        <!-- Vue search pour agrandissement -->
+        <record id="agrandissement_search_view" model="ir.ui.view">
+            <field name="name">agrandissement.search</field>
+            <field name="model">agrandissement</field>
+        <field name="arch" type="xml">
+                <search>
+                        <field name="name"/>
+                    <field name="design_id"/>
+                    <field name="dimension_id"/>
+                    <field name="support_id"/>
+                    <field name="creator"/>
+                    <filter string="Mes agrandissements" name="my_agrandissements" 
+                            domain="[('creator', '=', uid)]"/>
+                    <filter string="Brouillon" name="draft" domain="[('state', '=', 'draft')]"/>
+                    <filter string="Configuré" name="configured" domain="[('state', '=', 'configured')]"/>
+                    <filter string="Commandé" name="ordered" domain="[('state', '=', 'ordered')]"/>
+                    <filter string="Approuvé" name="approved" domain="[('state', '=', 'approved')]"/>
+                    <filter string="En production" name="in_production" domain="[('state', '=', 'in_production')]"/>
+                    <filter string="Expédié" name="shipped" domain="[('state', '=', 'shipped')]"/>
+                    <filter string="Annulé" name="cancelled" domain="[('state', '=', 'cancelled')]"/>
+                    <separator/>
+                    <filter string="État" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Design" name="group_design" context="{'group_by': 'design_id'}"/>
+                    <filter string="Dimension" name="group_dimension" context="{'group_by': 'dimension_id'}"/>
+                    <filter string="Support" name="group_support" context="{'group_by': 'support_id'}"/>
+                    <filter string="Créateur" name="group_creator" context="{'group_by': 'creator'}"/>
+                    <filter string="Date de création" name="group_create_date" context="{'group_by': 'create_date:day'}"/>
+                </search>
+        </field>
+    </record>
+
+        <!-- Action pour agrandissement -->
+    <record id="action_agrandissement" model="ir.actions.act_window">
+        <field name="name">Agrandissements</field>
+        <field name="res_model">agrandissement</field>
+        <field name="view_mode">list,form</field>
+            <field name="context">{'search_default_my_agrandissements': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Créez votre premier agrandissement !
+                </p>
+                <p>
+                    Les agrandissements permettent de créer des photos personnalisées
+                    avec différents designs, dimensions et supports.
+                </p>
+            </field>
+    </record>
+
+        <!-- Menu pour agrandissement -->
+        <menuitem id="menu_agrandissement"
+                  name="Agrandissements"
+                  parent="agrandissement_photo.menu_agrandissement_photo_root"
+                  action="action_agrandissement"
+                  sequence="20"/>
+
+    </data>
+</odoo> 

@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- ========================================
+             GROUPES DE SÉCURITÉ - AGRANDISSEMENT PHOTO
+             ======================================== -->
+        
+        <!-- Groupe utilisateur agrandissement photo -->
+        <record id="group_agrandissement_photo_user" model="res.groups">
+            <field name="name">Utilisateur Agrandissement Photo</field>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="comment">Utilisateurs pouvant créer et gérer des agrandissements photos</field>
+        </record>
+        
+        <!-- Groupe manager agrandissement photo -->
+        <record id="group_agrandissement_photo_manager" model="res.groups">
+            <field name="name">Manager Agrandissement Photo</field>
+            <field name="implied_ids" eval="[(4, ref('group_agrandissement_photo_user'))]"/>
+            <field name="comment">Managers pouvant configurer et administrer le module agrandissement photo</field>
+        </record>
+        
+        <!-- Groupe utilisateur limité - peut seulement voir les statistiques de ses designs -->
+        <record id="group_agrandissement_photo_limited_user" model="res.groups">
+            <field name="name">Utilisateur Limitée Agrandissement Photo</field>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="comment">Utilisateurs pouvant seulement voir les statistiques de leurs designs sans accès aux agrandissements</field>
+        </record>
+        
+        <!-- ========================================
+             RÈGLES D'ACCÈS AVANCÉES
+             ======================================== -->
+        
+        <!-- Règle multi-company pour les catégories -->
+        <record id="rule_photo_category_multi_company" model="ir.rule">
+            <field name="name">Catégories: règle multi-company</field>
+            <field name="model_id" ref="model_photo_category"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+        
+        <!-- Règle multi-company pour les designs -->
+        <record id="rule_design_multi_company" model="ir.rule">
+            <field name="name">Designs: règle multi-company</field>
+            <field name="model_id" ref="model_photo_design"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+        
+        <!-- Règle multi-company pour les dimensions -->
+        <record id="rule_photo_dimension_multi_company" model="ir.rule">
+            <field name="name">Dimensions: règle multi-company</field>
+            <field name="model_id" ref="model_photo_dimension"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+        
+        <!-- Règle multi-company pour les supports -->
+        <record id="rule_photo_support_multi_company" model="ir.rule">
+            <field name="name">Supports: règle multi-company</field>
+            <field name="model_id" ref="model_photo_support"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+        
+        <!-- Règle multi-company pour les prix -->
+        <record id="rule_photo_prix_multi_company" model="ir.rule">
+            <field name="name">Prix: règle multi-company</field>
+            <field name="model_id" ref="model_photo_prix"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+        
+        <!-- Règle multi-company pour les agrandissements -->
+        <record id="rule_agrandissement_multi_company" model="ir.rule">
+            <field name="name">Agrandissements: règle multi-company</field>
+            <field name="model_id" ref="model_agrandissement"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+        
+        <!-- Règle multi-company pour les images d'agrandissement -->
+        <record id="rule_photo_agrandissement_image_multi_company" model="ir.rule">
+            <field name="name">Images d'agrandissement: règle multi-company</field>
+            <field name="model_id" ref="model_photo_agrandissement_image"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+        
+        <!-- ========================================
+             RÈGLES MÉTIER SPÉCIFIQUES
+             ======================================== -->
+        
+        <!-- Règle: seuls les managers peuvent supprimer des configurations -->
+        <record id="rule_manager_delete_config" model="ir.rule">
+            <field name="name">Manager: suppression des configurations</field>
+            <field name="model_id" ref="model_photo_category"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_agrandissement_photo_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        
+        <!-- Règle: seuls les managers peuvent supprimer des designs -->
+        <record id="rule_manager_delete_design" model="ir.rule">
+            <field name="name">Manager: suppression des designs</field>
+            <field name="model_id" ref="model_photo_design"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_agrandissement_photo_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        
+        <!-- Règle: seuls les managers peuvent supprimer des dimensions -->
+        <record id="rule_manager_delete_dimension" model="ir.rule">
+            <field name="name">Manager: suppression des dimensions</field>
+            <field name="model_id" ref="model_photo_dimension"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_agrandissement_photo_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        
+        <!-- Règle: seuls les managers peuvent supprimer des supports -->
+        <record id="rule_manager_delete_support" model="ir.rule">
+            <field name="name">Manager: suppression des supports</field>
+            <field name="model_id" ref="model_photo_support"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_agrandissement_photo_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        
+        <!-- Règle: seuls les managers peuvent supprimer des prix -->
+        <record id="rule_manager_delete_prix" model="ir.rule">
+            <field name="name">Manager: suppression des prix</field>
+            <field name="model_id" ref="model_photo_prix"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_agrandissement_photo_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        
+        <!-- Règle: seuls les managers peuvent supprimer des agrandissements en cours -->
+        <record id="rule_manager_delete_agrandissement" model="ir.rule">
+            <field name="name">Manager: suppression des agrandissements</field>
+            <field name="model_id" ref="model_agrandissement"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_agrandissement_photo_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        
+        <!-- ========================================
+             RÈGLES DE VISIBILITÉ
+             ======================================== -->
+        
+        <!-- Règle: les utilisateurs ne voient que leurs propres agrandissements -->
+        <record id="rule_user_own_agrandissement" model="ir.rule">
+            <field name="name">Utilisateur: ses propres agrandissements</field>
+            <field name="model_id" ref="model_agrandissement"/>
+            <field name="domain_force">[('creator', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_agrandissement_photo_user'))]"/>
+        </record>
+        
+        <!-- Règle: les managers voient tous les agrandissements -->
+        <record id="rule_manager_all_agrandissement" model="ir.rule">
+            <field name="name">Manager: tous les agrandissements</field>
+            <field name="model_id" ref="model_agrandissement"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_agrandissement_photo_manager'))]"/>
+        </record>
+        
+        <!-- Règle: les utilisateurs ne voient que leurs propres images -->
+        <record id="rule_user_own_images" model="ir.rule">
+            <field name="name">Utilisateur: ses propres images</field>
+            <field name="model_id" ref="model_photo_agrandissement_image"/>
+            <field name="domain_force">[('creator', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_agrandissement_photo_user'))]"/>
+        </record>
+        
+        <!-- Règle: les managers voient toutes les images -->
+        <record id="rule_manager_all_images" model="ir.rule">
+            <field name="name">Manager: toutes les images</field>
+            <field name="model_id" ref="model_photo_agrandissement_image"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_agrandissement_photo_manager'))]"/>
+        </record>
+        
+        <!-- ========================================
+             RÈGLES POUR UTILISATEURS LIMITÉS
+             ======================================== -->
+        
+        <!-- Règle: les utilisateurs limités ne voient que leurs propres designs -->
+        <record id="rule_limited_user_own_designs" model="ir.rule">
+            <field name="name">Utilisateur limité: ses propres designs</field>
+            <field name="model_id" ref="model_photo_design"/>
+            <field name="domain_force">[('creator', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('group_agrandissement_photo_limited_user'))]"/>
+        </record>
+        
+        <!-- Règle: les utilisateurs limités ne peuvent pas accéder aux agrandissements -->
+        <record id="rule_limited_user_no_agrandissement_access" model="ir.rule">
+            <field name="name">Utilisateur limité: pas d'accès aux agrandissements</field>
+            <field name="model_id" ref="model_agrandissement"/>
+            <field name="domain_force">[(0, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_agrandissement_photo_limited_user'))]"/>
+        </record>
+        
+        <!-- Règle: les utilisateurs limités ne peuvent pas accéder aux images d'agrandissement -->
+        <record id="rule_limited_user_no_image_access" model="ir.rule">
+            <field name="name">Utilisateur limité: pas d'accès aux images d'agrandissement</field>
+            <field name="model_id" ref="model_photo_agrandissement_image"/>
+            <field name="domain_force">[(0, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_agrandissement_photo_limited_user'))]"/>
+        </record>
+        
+    </data>
+</odoo> 

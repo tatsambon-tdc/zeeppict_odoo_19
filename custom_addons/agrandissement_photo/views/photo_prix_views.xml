@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue liste pour les prix -->
+    <record id="view_photo_prix_tree" model="ir.ui.view">
+        <field name="name">photo.prix.list</field>
+        <field name="model">photo.prix</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="support_id"/>
+                <field name="dimension_id"/>
+                <field name="prix"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+    
+    <!-- Vue formulaire pour les prix -->
+    <record id="view_photo_prix_form" model="ir.ui.view">
+        <field name="name">photo.prix.form</field>
+        <field name="model">photo.prix</field>
+
+        <field name="arch" type="xml">
+            <form string="Prix">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="support_id" placeholder="Support"/>
+                            <span> - </span>
+                            <field name="dimension_id" placeholder="Dimension"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Configuration">
+                            <field name="support_id" domain="[('active', '=', True)]"/>
+                            <field name="dimension_id" domain="[('active', '=', True)]"/>
+                        </group>
+                        <group string="Prix">
+                            <field name="prix" widget="monetary"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="creator" readonly="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+    
+    <!-- Vue recherche pour les prix -->
+    <record id="view_photo_prix_search" model="ir.ui.view">
+        <field name="name">photo.prix.search</field>
+        <field name="model">photo.prix</field>
+
+        <field name="arch" type="xml">
+            <search string="Rechercher des prix">
+                <field name="support_id"/>
+                <field name="dimension_id"/>
+                <field name="prix"/>
+                <field name="creator"/>
+                <filter string="Actifs" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Archivés" name="inactive" domain="[('active', '=', False)]"/>
+                <separator/>
+                <filter string="Support" name="group_support" context="{'group_by': 'support_id'}"/>
+                <filter string="Dimension" name="group_dimension" context="{'group_by': 'dimension_id'}"/>
+                <filter string="Créateur" name="group_creator" context="{'group_by': 'creator'}"/>
+                <filter string="Société" name="group_company" context="{'group_by': 'company_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action fenêtre pour les prix -->
+    <record id="action_photo_prix" model="ir.actions.act_window">
+        <field name="name">Grille tarifaire</field>
+        <field name="res_model">photo.prix</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créez votre première grille tarifaire !
+            </p>
+            <p>
+                Définissez les prix selon les supports et dimensions pour vos agrandissements.
+            </p>
+        </field>
+    </record>
+    
+    <!-- Menu pour les prix -->
+    <menuitem id="menu_photo_prix" name="Grille tarifaire" parent="agrandissement_photo.menu_agrandissement_photo_root" action="action_photo_prix" sequence="60"/>
+</odoo>

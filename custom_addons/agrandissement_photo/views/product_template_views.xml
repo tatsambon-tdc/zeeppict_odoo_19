@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- ============================================================================
+        VUES PRODUIT TEMPLATE - INTÉGRATION E-COMMERCE
+        ============================================================================ -->
+        
+        <!-- Vue form pour produit template avec configuration agrandissement -->
+        <record id="product_template_agrandissement_form_view" model="ir.ui.view">
+            <field name="name">product.template.agrandissement.form</field>
+            <field name="model">product.template</field>
+            <field name="inherit_id" ref="product.product_template_form_view"/>
+            <field name="arch" type="xml">
+                <xpath expr="//notebook" position="inside">
+                    <page string="Agrandissement Photo" name="agrandissement_config" 
+                          invisible="type != 'consu'">
+                        <group>
+                            <group string="Configuration Agrandissement">
+                                <field name="is_agrandissement_product" 
+                                       invisible="type != 'consu'"/>
+                                <field name="design_id" 
+                                       invisible="not is_agrandissement_product"/>
+                                <field name="category_id" 
+                                       invisible="not is_agrandissement_product"/>
+                                <field name="allow_customization" 
+                                       invisible="not is_agrandissement_product"/>
+                            </group>
+                            <group string="Options disponibles" 
+                                   invisible="not is_agrandissement_product">
+                                <field name="available_dimensions" widget="many2many_tags"/>
+                                <field name="available_supports" widget="many2many_tags"/>
+                                <field name="min_price" 
+                                       invisible="not is_agrandissement_product"/>
+                                <field name="max_price" 
+                                       invisible="not is_agrandissement_product"/>
+                            </group>
+                        </group>
+                        
+                        <group string="Configuration avancée" 
+                               invisible="not is_agrandissement_product">
+                            <field name="customization_instructions"/>
+                            <field name="delivery_time" 
+                                   invisible="not is_agrandissement_product"/>
+                            <field name="is_featured" 
+                                   invisible="not is_agrandissement_product"/>
+                        </group>
+                    </page>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- Vue tree pour produits agrandissement -->
+        <record id="product_template_agrandissement_tree_view" model="ir.ui.view">
+            <field name="name">product.template.agrandissement.tree</field>
+            <field name="model">product.template</field>
+            <field name="inherit_id" ref="product.product_template_tree_view"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='name']" position="after">
+                    <field name="is_agrandissement_product" optional="show"/>
+                    <field name="design_id" optional="show"/>
+                    <field name="category_id" optional="show"/>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- Vue search pour produits agrandissement -->
+        <record id="product_template_agrandissement_search_view" model="ir.ui.view">
+            <field name="name">product.template.agrandissement.search</field>
+            <field name="model">product.template</field>
+            <field name="inherit_id" ref="product.product_template_search_view"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='name']" position="after">
+                    <field name="is_agrandissement_product"/>
+                    <field name="design_id"/>
+                    <field name="category_id"/>
+                </xpath>
+                <xpath expr="//filter" position="after">
+                    <filter string="Agrandissements" name="agrandissement_products" 
+                            domain="[('is_agrandissement_product', '=', True)]"/>
+                    <filter string="Designs disponibles" name="available_designs" 
+                            domain="[('design_id', '!=', False)]"/>
+                    <filter string="En vedette" name="featured" 
+                            domain="[('is_featured', '=', True)]"/>
+                </xpath>
+                <xpath expr="//group" position="inside">
+                    <filter string="Catégorie" name="group_category" context="{'group_by': 'category_id'}"/>
+                    <filter string="Design" name="group_design" context="{'group_by': 'design_id'}"/>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- Action pour produits agrandissement -->
+        <record id="action_product_template_agrandissement" model="ir.actions.act_window">
+            <field name="name">Produits Agrandissement</field>
+            <field name="res_model">product.template</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('is_agrandissement_product', '=', True)]</field>
+            <field name="context">{'default_is_agrandissement_product': True, 'default_type': 'consu'}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Créez votre premier produit agrandissement !
+                </p>
+                <p>
+                    Les produits agrandissement permettent aux clients de configurer 
+                    et commander des agrandissements photos personnalisés.
+                </p>
+            </field>
+        </record>
+
+        <!-- Menu pour produits agrandissement -->
+        <menuitem id="menu_product_template_agrandissement"
+                  name="Produits Agrandissement"
+                  parent="agrandissement_photo.menu_agrandissement_photo_root"
+                  action="action_product_template_agrandissement"
+                  sequence="10"/>
+
+        <!-- ============================================================================
+        VUES WEBSITE - CATALOGUE E-COMMERCE
+        ============================================================================ -->
+
+        <!-- Les templates QWeb pour le site web ont été déplacés dans website_agrandissement_templates.xml pour compatibilité Odoo 18.0 -->
+
+    </data>
+</odoo> 

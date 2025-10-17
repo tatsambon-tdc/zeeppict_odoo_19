@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue liste pour les dimensions -->
+    <record id="view_photo_dimension_tree" model="ir.ui.view">
+        <field name="name">photo.dimension.list</field>
+        <field name="model">photo.dimension</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="longueur"/>
+                <field name="largeur"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue formulaire pour les dimensions -->
+    <record id="view_photo_dimension_form" model="ir.ui.view">
+        <field name="name">photo.dimension.form</field>
+        <field name="model">photo.dimension</field>
+
+        <field name="arch" type="xml">
+            <form string="Dimension">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Nom de la dimension"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Dimensions">
+                            <field name="longueur"/>
+                            <field name="largeur"/>
+                        </group>
+                        <group string="Informations">
+                            <field name="creator" readonly="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+    
+    <!-- Vue recherche pour les dimensions -->
+    <record id="view_photo_dimension_search" model="ir.ui.view">
+        <field name="name">photo.dimension.search</field>
+        <field name="model">photo.dimension</field>
+
+        <field name="arch" type="xml">
+            <search string="Rechercher des dimensions">
+                <field name="name"/>
+                <field name="creator"/>
+                <filter string="Actives" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Archivées" name="inactive" domain="[('active', '=', False)]"/>
+                <separator/>
+                <filter string="Créateur" name="group_creator" context="{'group_by': 'creator'}"/>
+                <filter string="Société" name="group_company" context="{'group_by': 'company_id'}"/>
+            </search>
+        </field>
+    </record>
+    
+    <!-- Action fenêtre pour les dimensions -->
+    <record id="action_photo_dimension" model="ir.actions.act_window">
+        <field name="name">Dimensions</field>
+        <field name="res_model">photo.dimension</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créez votre première dimension !
+            </p>
+            <p>
+                Définissez les dimensions disponibles pour vos agrandissements.
+            </p>
+        </field>
+    </record>
+    
+    <!-- Menu pour les dimensions -->
+    <menuitem id="menu_photo_dimension" name="Dimensions" parent="agrandissement_photo.menu_agrandissement_photo_root" action="action_photo_dimension" sequence="30"/>
+</odoo>

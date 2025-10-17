@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- ========================================
+             DONNÉES DE BASE - AGRANDISSEMENT PHOTO
+             ======================================== -->
+        
+        <!-- Menu principal -->
+        <menuitem id="menu_agrandissement_photo_root"
+                  name="Agrandissement Photo"
+                  sequence="50"/>
+        
+        <!-- Catégories de base -->
+        <record id="base_category_nature" model="photo.category">
+            <field name="name">Nature</field>
+            <field name="description">Designs inspirés de la nature : paysages, animaux, plantes</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <!-- DESIGN NATURE pour référence e-commerce -->
+        <record id="design_nature" model="photo.design">
+            <field name="name">Nature</field>
+            <field name="image">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=</field>
+            <field name="category_id" ref="base_category_nature"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_category_urban" model="photo.category">
+            <field name="name">Urbain</field>
+            <field name="description">Designs urbains : architecture, ville, street art</field>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="design_urbain" model="photo.design">
+            <field name="name">Urbain</field>
+            <field name="image">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=</field>
+            <field name="category_id" ref="base_category_urban"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_category_abstract" model="photo.category">
+            <field name="name">Abstrait</field>
+            <field name="description">Designs abstraits et artistiques</field>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="design_abstrait" model="photo.design">
+            <field name="name">Abstrait</field>
+            <field name="image">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=</field>
+            <field name="category_id" ref="base_category_abstract"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_category_portrait" model="photo.category">
+            <field name="name">Portrait</field>
+            <field name="description">Designs pour portraits et photos de personnes</field>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="design_portrait" model="photo.design">
+            <field name="name">Portrait</field>
+            <field name="image">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=</field>
+            <field name="category_id" ref="base_category_portrait"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <!-- Dimensions de base -->
+        <record id="base_dimension_10x15" model="photo.dimension">
+            <field name="longueur" eval="15"/>
+            <field name="largeur" eval="10"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_dimension_13x18" model="photo.dimension">
+            <field name="longueur" eval="18"/>
+            <field name="largeur" eval="13"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_dimension_20x30" model="photo.dimension">
+            <field name="longueur" eval="30"/>
+            <field name="largeur" eval="20"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_dimension_30x40" model="photo.dimension">
+            <field name="longueur" eval="40"/>
+            <field name="largeur" eval="30"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_dimension_40x60" model="photo.dimension">
+            <field name="longueur" eval="60"/>
+            <field name="largeur" eval="40"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <!-- Supports de base -->
+        <record id="base_support_papier" model="photo.support">
+            <field name="matiere">Papier Photo</field>
+            <field name="description">Papier photo de qualité professionnelle, fini brillant</field>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_support_toile" model="photo.support">
+            <field name="matiere">Toile Artistique</field>
+            <field name="description">Toile artistique de qualité musée, texture naturelle</field>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <!-- Grille tarifaire de base -->
+        <record id="base_prix_papier_10x15" model="photo.prix">
+            <field name="support_id" ref="base_support_papier"/>
+            <field name="dimension_id" ref="base_dimension_10x15"/>
+            <field name="prix" eval="2.50"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_prix_papier_13x18" model="photo.prix">
+            <field name="support_id" ref="base_support_papier"/>
+            <field name="dimension_id" ref="base_dimension_13x18"/>
+            <field name="prix" eval="3.50"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_prix_papier_20x30" model="photo.prix">
+            <field name="support_id" ref="base_support_papier"/>
+            <field name="dimension_id" ref="base_dimension_20x30"/>
+            <field name="prix" eval="8.00"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_prix_papier_30x40" model="photo.prix">
+            <field name="support_id" ref="base_support_papier"/>
+            <field name="dimension_id" ref="base_dimension_30x40"/>
+            <field name="prix" eval="15.00"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_prix_toile_10x15" model="photo.prix">
+            <field name="support_id" ref="base_support_toile"/>
+            <field name="dimension_id" ref="base_dimension_10x15"/>
+            <field name="prix" eval="5.00"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_prix_toile_13x18" model="photo.prix">
+            <field name="support_id" ref="base_support_toile"/>
+            <field name="dimension_id" ref="base_dimension_13x18"/>
+            <field name="prix" eval="7.50"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_prix_toile_20x30" model="photo.prix">
+            <field name="support_id" ref="base_support_toile"/>
+            <field name="dimension_id" ref="base_dimension_20x30"/>
+            <field name="prix" eval="18.00"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="base_prix_toile_30x40" model="photo.prix">
+            <field name="support_id" ref="base_support_toile"/>
+            <field name="dimension_id" ref="base_dimension_30x40"/>
+            <field name="prix" eval="35.00"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+    </data>
+</odoo> 

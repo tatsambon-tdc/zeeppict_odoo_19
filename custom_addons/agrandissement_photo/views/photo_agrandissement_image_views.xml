@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- ============================================================================
+        VUES IMAGES AGRANDISSEMENT - INTERFACE D'ADMINISTRATION
+        ============================================================================ -->
+        
+        <!-- Vue list pour les images -->
+        <record id="photo_agrandissement_image_tree_view" model="ir.ui.view">
+            <field name="name">photo.agrandissement.image.list</field>
+            <field name="model">photo.agrandissement.image</field>
+            <field name="arch" type="xml">
+                <list>
+                    <field name="name"/>
+                    <field name="agrandissement_id"/>
+                    <field name="image_filename"/>
+                    <field name="image_type"/>
+                    <field name="image_size"/>
+                    <field name="sequence"/>
+                    <field name="creator"/>
+                    <field name="create_date"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Vue form pour les images -->
+        <record id="photo_agrandissement_image_form_view" model="ir.ui.view">
+            <field name="name">photo.agrandissement.image.form</field>
+            <field name="model">photo.agrandissement.image</field>
+            <field name="arch" type="xml">
+                <form>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name" placeholder="Nom de l'image"/>
+                            </h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="agrandissement_id"/>
+                                <field name="image_filename"/>
+                                <field name="image_type"/>
+                                <field name="image_size"/>
+                                <field name="sequence"/>
+                            </group>
+                            <group>
+                                <field name="creator"/>
+                                <field name="create_date"/>
+                                <field name="write_date"/>
+                                <field name="active"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Image" name="image">
+                                <field name="image" widget="image" class="oe_avatar"/>
+                            </page>
+                            <page string="Description" name="description">
+                                <field name="description" placeholder="Description de l'image..."/>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    <div class="oe_chatter">
+                        <field name="message_follower_ids"/>
+                        <field name="message_ids"/>
+                    </div>
+                </form>
+            </field>
+        </record>
+
+        <!-- Vue search pour les images -->
+        <record id="photo_agrandissement_image_search_view" model="ir.ui.view">
+            <field name="name">photo.agrandissement.image.search</field>
+            <field name="model">photo.agrandissement.image</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="name"/>
+                    <field name="agrandissement_id"/>
+                    <field name="image_filename"/>
+                    <field name="image_type"/>
+                    <field name="creator"/>
+                    <filter string="Mes images" name="my_images" 
+                            domain="[('creator', '=', uid)]"/>
+                    <filter string="JPEG" name="jpeg" domain="[('image_type', '=', 'jpeg')]"/>
+                    <filter string="PNG" name="png" domain="[('image_type', '=', 'png')]"/>
+                    <filter string="GIF" name="gif" domain="[('image_type', '=', 'gif')]"/>
+                    <filter string="WebP" name="webp" domain="[('image_type', '=', 'webp')]"/>
+                    <separator/>
+                    <filter string="Type d'image" name="group_image_type" context="{'group_by': 'image_type'}"/>
+                    <filter string="Agrandissement" name="group_agrandissement" context="{'group_by': 'agrandissement_id'}"/>
+                    <filter string="Créateur" name="group_creator" context="{'group_by': 'creator'}"/>
+                    <filter string="Date de création" name="group_create_date" context="{'group_by': 'create_date:day'}"/>
+                </search>
+            </field>
+        </record>
+
+        <!-- Action pour les images -->
+        <record id="action_photo_agrandissement_image" model="ir.actions.act_window">
+            <field name="name">Images Téléversées</field>
+            <field name="res_model">photo.agrandissement.image</field>
+            <field name="view_mode">list,form</field>
+            <field name="context">{'search_default_my_images': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Aucune image téléversée !
+                </p>
+                <p>
+                    Les images téléversées par les clients pour leurs agrandissements 
+                    apparaîtront ici.
+                </p>
+            </field>
+        </record>
+
+        <!-- Menu pour les images -->
+        <menuitem id="menu_photo_agrandissement_image"
+                  name="Images Téléversées"
+                  parent="agrandissement_photo.menu_agrandissement_photo_root"
+                  action="action_photo_agrandissement_image"
+                  sequence="30"/>
+
+    </data>
+</odoo> 

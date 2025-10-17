@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Menu parent - Utilise le menu principal défini dans base_data.xml -->
+    <!-- <menuitem id="menu_photo_category_root" name="Agrandissement Photo" sequence="10"/> -->
+
+    <!-- Vue liste pour les catégories -->
+    <record id="view_photo_category_tree" model="ir.ui.view">
+        <field name="name">photo.category.list</field>
+        <field name="model">photo.category</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="description"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue formulaire pour les catégories -->
+    <record id="view_photo_category_form" model="ir.ui.view">
+        <field name="name">photo.category.form</field>
+        <field name="model">photo.category</field>
+
+        <field name="arch" type="xml">
+            <form string="Catégorie">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Nom de la catégorie"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <field name="description" placeholder="Description de la catégorie..."/>
+                        <field name="creator" readonly="1"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                        <field name="active"/>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue recherche pour les catégories -->
+    <record id="view_photo_category_search" model="ir.ui.view">
+        <field name="name">photo.category.search</field>
+        <field name="model">photo.category</field>
+
+        <field name="arch" type="xml">
+            <search string="Rechercher des catégories">
+                <field name="name"/>
+                <field name="description"/>
+                <field name="creator"/>
+                <filter string="Actives" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Archivées" name="inactive" domain="[('active', '=', False)]"/>
+                <separator/>
+                <filter string="Créateur" name="group_creator" context="{'group_by': 'creator'}"/>
+                <filter string="Société" name="group_company" context="{'group_by': 'company_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action fenêtre pour les catégories -->
+    <record id="action_photo_category" model="ir.actions.act_window">
+        <field name="name">Catégories</field>
+        <field name="res_model">photo.category</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créez votre première catégorie !
+            </p>
+            <p>
+                Organisez vos designs en catégories pour une meilleure gestion.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu pour les catégories -->
+    <menuitem id="menu_photo_category" name="Catégories" parent="agrandissement_photo.menu_agrandissement_photo_root" action="action_photo_category" sequence="10"/>
+</odoo>

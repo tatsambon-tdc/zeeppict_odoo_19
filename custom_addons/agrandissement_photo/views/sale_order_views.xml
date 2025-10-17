@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- ============================================================================
+        VUES COMMANDE DE VENTE - INTÉGRATION AGRANDISSEMENT
+        ============================================================================ -->
+        
+        <!-- Vue form pour sale.order avec onglet agrandissement -->
+        <record id="sale_order_form_agrandissement_view" model="ir.ui.view">
+            <field name="name">sale.order.form.agrandissement</field>
+            <field name="model">sale.order</field>
+            <field name="inherit_id" ref="sale.view_order_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//notebook" position="inside">
+                    <page string="Images Agrandissement" name="agrandissement_images" 
+                          invisible="not has_agrandissement">
+                        
+                        <!-- Informations sur les agrandissements -->
+                        <group string="Informations Agrandissement">
+                            <field name="has_agrandissement" readonly="1"/>
+                            <field name="agrandissement_count" readonly="1"/>
+                            <field name="agrandissement_image_count" readonly="1"/>
+                        </group>
+                        
+                        <!-- Boutons d'action -->
+                        <group string="Actions">
+                            <button name="action_view_agrandissement_images" 
+                                    type="object" 
+                                    string="Voir les images" 
+                                    class="btn-primary"
+                                    invisible="agrandissement_image_count == 0"/>
+                            <button name="action_view_agrandissements" 
+                                    type="object" 
+                                    string="Voir les agrandissements" 
+                                    class="btn-secondary"
+                                    invisible="agrandissement_count == 0"/>
+                        </group>
+                        
+                        <!-- Ligne de commande avec agrandissements -->
+                        <field name="order_line" readonly="1">
+                            <list>
+                                <field name="product_id"/>
+                                <field name="product_uom_qty"/>
+                                <field name="price_unit"/>
+                                <field name="price_subtotal"/>
+                            </list>
+                        </field>
+                        
+                    </page>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- Vue list pour sale.order avec colonne agrandissement -->
+        <record id="sale_order_tree_agrandissement_view" model="ir.ui.view">
+            <field name="name">sale.order.list.agrandissement</field>
+            <field name="model">sale.order</field>
+            <field name="inherit_id" ref="sale.view_order_tree"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='partner_id']" position="after">
+                    <field name="has_agrandissement" string="Agrandissement" 
+                           decoration-success="has_agrandissement == True"/>
+                </xpath>
+            </field>
+        </record>
+
+    </data>
+</odoo> 

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Vue formulaire pour l'assistant d'assignation -->
+        <record id="view_limited_user_assignment_form" model="ir.ui.view">
+            <field name="name">limited.user.assignment.form</field>
+            <field name="model">limited.user.assignment.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Assistant d'assignation des utilisateurs limités">
+                    <sheet>
+                        <div class="alert alert-info" role="alert">
+                            <h4 class="alert-heading" role="alert">Information</h4>
+                            <p>
+                                Cet assistant permet d'assigner automatiquement le groupe "Utilisateur Limitée Agrandissement Photo" 
+                                aux utilisateurs qui n'ont pas de droits spéciaux sur le module d'agrandissement photo.
+                            </p>
+                            <hr/>
+                            <p class="mb-0">
+                                <strong>Droits des utilisateurs limités :</strong>
+                            </p>
+                            <ul>
+                                <li>Peuvent voir leurs propres designs</li>
+                                <li>Peuvent voir le nombre d'agrandissements utilisant leurs designs</li>
+                                <li>Ne peuvent pas accéder aux agrandissements eux-mêmes</li>
+                                <li>Ne peuvent pas télécharger les fichiers d'agrandissement</li>
+                            </ul>
+                        </div>
+                    </sheet>
+                    <footer>
+                        <button name="action_assign_limited_users" string="Assigner les utilisateurs limités" type="object" class="btn-primary"/>
+                        <button name="action_remove_limited_users" string="Retirer tous les utilisateurs limités" type="object" class="btn-secondary"/>
+                        <button string="Annuler" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <!-- Action fenêtre pour l'assistant -->
+        <record id="action_limited_user_assignment" model="ir.actions.act_window">
+            <field name="name">Assistant - Utilisateurs limités</field>
+            <field name="res_model">limited.user.assignment.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Assistant d'assignation des utilisateurs limités
+                </p>
+                <p>
+                    Utilisez cet assistant pour gérer les droits d'accès des utilisateurs au module d'agrandissement photo.
+                </p>
+            </field>
+        </record>
+
+        <!-- Menu pour l'assistant (visible seulement aux managers) -->
+        <menuitem id="menu_limited_user_assignment" 
+                  name="Assistant - Utilisateurs limités" 
+                  parent="agrandissement_photo.menu_agrandissement_photo_root" 
+                  action="action_limited_user_assignment" 
+                  sequence="100" 
+                  groups="agrandissement_photo.group_agrandissement_photo_manager"/>
+    </data>
+</odoo> 

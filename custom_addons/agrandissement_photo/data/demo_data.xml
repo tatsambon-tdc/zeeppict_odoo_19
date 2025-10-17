@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- ========================================
+             DONNÉES DE DÉMONSTRATION - AGRANDISSEMENT PHOTO
+             ======================================== -->
+        
+        <!-- Designs de démonstration -->
+        <record id="demo_design_sunset" model="photo.design">
+            <field name="name">Coucher de soleil</field>
+            <field name="image">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</field>
+            <field name="category_id" ref="base_category_nature"/>
+            <field name="creator" ref="base.user_admin"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_design_forest" model="photo.design">
+            <field name="name">Forêt mystérieuse</field>
+            <field name="image">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</field>
+            <field name="category_id" ref="base_category_nature"/>
+            <field name="creator" ref="base.user_admin"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_design_ocean" model="photo.design">
+            <field name="name">Océan calme</field>
+            <field name="image">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</field>
+            <field name="category_id" ref="base_category_nature"/>
+            <field name="creator" ref="base.user_admin"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_design_mountain" model="photo.design">
+            <field name="name">Montagne enneigée</field>
+            <field name="image">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</field>
+            <field name="category_id" ref="base_category_nature"/>
+            <field name="creator" ref="base.user_admin"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_design_city" model="photo.design">
+            <field name="name">Ville moderne</field>
+            <field name="image">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</field>
+            <field name="category_id" ref="base_category_urban"/>
+            <field name="creator" ref="base.user_admin"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_design_abstract" model="photo.design">
+            <field name="name">Formes géométriques</field>
+            <field name="image">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==</field>
+            <field name="category_id" ref="base_category_abstract"/>
+            <field name="creator" ref="base.user_admin"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <!-- Dimension supplémentaire de démonstration -->
+        <!-- <record id="demo_dimension_40x60" model="photo.dimension">
+            <field name="longueur" eval="60"/>
+            <field name="largeur" eval="40"/>
+            <field name="active" eval="True"/>
+        </record> -->
+        
+        <!-- Supports supplémentaires de démonstration -->
+        <record id="demo_support_papier_mate" model="photo.support">
+            <field name="matiere">Papier Photo Mat</field>
+            <field name="description">Papier photo de qualité professionnelle, fini mat</field>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_support_alu" model="photo.support">
+            <field name="matiere">Aluminium Dibond</field>
+            <field name="description">Support aluminium dibond, fini mat professionnel</field>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_support_plexiglas" model="photo.support">
+            <field name="matiere">Plexiglas</field>
+            <field name="description">Plexiglas transparent, effet de profondeur</field>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <!-- Grille tarifaire de démonstration -->
+        <!-- Prix supplémentaires pour les nouveaux supports -->
+        <record id="demo_prix_papier_mate_10x15" model="photo.prix">
+            <field name="support_id" ref="demo_support_papier_mate"/>
+            <field name="dimension_id" ref="base_dimension_10x15"/>
+            <field name="prix" eval="2.75"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_prix_papier_40x60" model="photo.prix">
+            <field name="support_id" ref="base_support_papier"/>
+            <field name="dimension_id" ref="base_dimension_40x60"/>
+            <field name="prix" eval="25.00"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_prix_toile_40x60" model="photo.prix">
+            <field name="support_id" ref="base_support_toile"/>
+            <field name="dimension_id" ref="base_dimension_40x60"/>
+            <field name="prix" eval="60.00"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_prix_alu_20x30" model="photo.prix">
+            <field name="support_id" ref="demo_support_alu"/>
+            <field name="dimension_id" ref="base_dimension_20x30"/>
+            <field name="prix" eval="45.00"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_prix_alu_30x40" model="photo.prix">
+            <field name="support_id" ref="demo_support_alu"/>
+            <field name="dimension_id" ref="base_dimension_30x40"/>
+            <field name="prix" eval="85.00"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_prix_alu_40x60" model="photo.prix">
+            <field name="support_id" ref="demo_support_alu"/>
+            <field name="dimension_id" ref="base_dimension_40x60"/>
+            <field name="prix" eval="150.00"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_prix_plexiglas_20x30" model="photo.prix">
+            <field name="support_id" ref="demo_support_plexiglas"/>
+            <field name="dimension_id" ref="base_dimension_20x30"/>
+            <field name="prix" eval="55.00"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_prix_plexiglas_30x40" model="photo.prix">
+            <field name="support_id" ref="demo_support_plexiglas"/>
+            <field name="dimension_id" ref="base_dimension_30x40"/>
+            <field name="prix" eval="95.00"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <record id="demo_prix_plexiglas_40x60" model="photo.prix">
+            <field name="support_id" ref="demo_support_plexiglas"/>
+            <field name="dimension_id" ref="base_dimension_40x60"/>
+            <field name="prix" eval="180.00"/>
+            <field name="active" eval="True"/>
+        </record>
+        
+        <!-- Agrandissements de démonstration -->
+        <record id="demo_agrandissement_1" model="agrandissement">
+            <field name="design_id" ref="demo_design_sunset"/>
+            <field name="dimension_id" ref="base_dimension_20x30"/>
+            <field name="support_id" ref="base_support_papier"/>
+            <field name="texte_personnalise">Coucher de soleil sur la mer</field>
+            <field name="state">configured</field>
+            <field name="creator" ref="base.user_admin"/>
+        </record>
+        
+        <record id="demo_agrandissement_2" model="agrandissement">
+            <field name="design_id" ref="demo_design_forest"/>
+            <field name="dimension_id" ref="base_dimension_30x40"/>
+            <field name="support_id" ref="base_support_toile"/>
+            <field name="texte_personnalise">Forêt mystérieuse au petit matin</field>
+            <field name="state">ordered</field>
+            <field name="creator" ref="base.user_admin"/>
+        </record>
+        
+        <record id="demo_agrandissement_3" model="agrandissement">
+            <field name="design_id" ref="demo_design_ocean"/>
+            <field name="dimension_id" ref="base_dimension_13x18"/>
+            <field name="support_id" ref="base_support_papier"/>
+            <field name="texte_personnalise">Océan calme et serein</field>
+            <field name="state">draft</field>
+            <field name="creator" ref="base.user_admin"/>
+        </record>
+        
+        <record id="demo_agrandissement_4" model="agrandissement">
+            <field name="design_id" ref="demo_design_mountain"/>
+            <field name="dimension_id" ref="base_dimension_30x40"/>
+            <field name="support_id" ref="base_support_toile"/>
+            <field name="texte_personnalise">Montagne enneigée au lever du jour</field>
+            <field name="state">ordered</field>
+            <field name="creator" ref="base.user_admin"/>
+        </record>
+        
+        <record id="demo_agrandissement_5" model="agrandissement">
+            <field name="design_id" ref="demo_design_city"/>
+            <field name="dimension_id" ref="base_dimension_40x60"/>
+            <field name="support_id" ref="demo_support_alu"/>
+            <field name="texte_personnalise">Vue urbaine moderne</field>
+            <field name="state">approved</field>
+            <field name="creator" ref="base.user_admin"/>
+        </record>
+        
+        <record id="demo_agrandissement_6" model="agrandissement">
+            <field name="design_id" ref="demo_design_abstract"/>
+            <field name="dimension_id" ref="base_dimension_13x18"/>
+            <field name="support_id" ref="demo_support_plexiglas"/>
+            <field name="texte_personnalise">Composition abstraite</field>
+            <field name="state">in_production</field>
+            <field name="creator" ref="base.user_admin"/>
+        </record>
+        
+    </data>
+</odoo> 
