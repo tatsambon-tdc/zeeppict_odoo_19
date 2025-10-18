@@ -147,6 +147,27 @@
             </t>
         </template>
 
+        <!-- Modal & Toast templates (wrapped in a QWeb template to satisfy schema) -->
+        <template id="agrandissement_existing_image_modal" name="Agrandissement - Modal suppression image et toasts">
+            <t>
+                <!-- Modal confirmation suppression image existante -->
+                    <div id="existing-image-delete-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;align-items:center;justify-content:center;z-index:10000;background:rgba(0,0,0,0.5);pointer-events: auto;">
+                        <div style="background:white;padding:1.25rem;border-radius:8px;max-width:420px;width:90%;text-align:center;pointer-events: auto;">
+                        <h5>Supprimer l'image ?</h5>
+                        <p>Cette action supprimera définitivement l'image de l'agrandissement. Voulez-vous continuer ?</p>
+                        <div style="display:flex;gap:0.5rem;justify-content:center;margin-top:1rem;">
+                            <button type="button" class="btn btn-secondary" onclick="hideDeleteConfirm()">Annuler</button>
+                            <button type="button" class="btn btn-danger" onclick="confirmDeleteExistingImage()" style="cursor: pointer;">Supprimer</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Toast notification container -->
+                <div id="agr-toast-container" style="position:fixed;top:1rem;right:1rem;z-index:11000;display:flex;flex-direction:column;gap:0.5rem;pointer-events:none;">
+                </div>
+            </t>
+        </template>
+
         <!-- Page catalogue designs -->
         <template id="website_design_catalog" name="Catalogue Designs">
             <t t-call="website.layout">
@@ -291,6 +312,8 @@
                     console.log('PHOTO_PRIX_DICT initialisé:', window.PHOTO_PRIX_DICT);
                     console.log('Nombre de clés prix:', Object.keys(window.PHOTO_PRIX_DICT).length);
                 </script>
+                <!-- Inclure le modal et le container de toasts pour les images existantes -->
+                <t t-call="agrandissement_photo.agrandissement_existing_image_modal"/>
             </t>
         </template>
 
@@ -400,9 +423,11 @@
                                         </small>
                                     </div>
                                     
-                                    <!-- Bouton ajouter au panier -->
+                                    <!-- Bouton ajouter au panier / sauvegarder (mode édition) -->
                                     <button type="submit" class="btn btn-success btn-lg btn-block" id="add-to-cart-btn">
-                                        <i class="fa fa-shopping-cart"></i> Ajouter au panier
+                                        <i class="fa fa-shopping-cart"></i>
+                                        <t t-if="agrandissement">Voir / Enregistrer dans mon panier</t>
+                                        <t t-else="">Ajouter au panier</t>
                                     </button>
                                 </form>
                             </div>
@@ -470,6 +495,7 @@
                         </div>
                     </div>
                 </div>
+
             </t>
         </template>
 
@@ -493,6 +519,7 @@
                         </div>
                     </div>
 
+                    
                     <!-- Search and Filter Section -->
                     <div class="row mb-4">
                         <div class="col-12">
@@ -1337,6 +1364,13 @@
                                 <form action="/agrandissement/add_design_to_cart" method="post" enctype="multipart/form-data" class="config-form-modern" id="design-config-form">
                                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                                     <input type="hidden" name="design_id" t-att-value="design.id"/>
+                                    <!-- Hidden fields to support editing an existing agrandissement from cart -->
+                                    <t t-if="agrandissement">
+                                        <input type="hidden" name="current_agrandissement_id" t-att-value="agrandissement.id"/>
+                                    </t>
+                                    <t t-if="order_line">
+                                        <input type="hidden" name="current_order_line_id" t-att-value="order_line.id"/>
+                                    </t>
                                     
                                     <!-- Section Support (ÉTAPE 1) -->
                                     <div class="config-card">
@@ -1493,6 +1527,33 @@
                                                     </div>
                                                     <div class="preview-grid" id="preview-grid"></div>
                                                 </div>
+                                                <!-- Existing images preview when editing -->
+                                                <t t-if="agrandissement and agrandissement.image_ids">
+                                                    <!-- Hidden field to communicate kept existing images count to server -->
+                                                    <input type="hidden" name="existing_kept_count" id="existing_kept_count" t-att-value="len(agrandissement.image_ids)"/>
+                                                    <div class="existing-images mb-3" style="pointer-events: auto;">
+                                                        <h5>Images existantes</h5>
+                                                        <div class="row">
+                                                            <t t-foreach="agrandissement.image_ids" t-as="img">
+                                                                <div class="col-4 mb-2">
+                                                                    <div class="card">
+                                                                        <img t-att-src="img.get_image_url()" class="img-fluid" alt=""/>
+                                                                        <div class="card-body p-2">
+                                                                            <small t-esc="img.image_filename or img.name"/>
+                                                                            <div class="form-check">
+                                                                                <input class="form-check-input" type="checkbox" t-att-name="'keep_image_' + str(img.id)" t-att-id="'keep_image_' + str(img.id)" checked="checked"/>
+                                                                                <label class="form-check-label" t-att-for="'keep_image_' + str(img.id)">Conserver</label>
+                                                                            </div>
+                                                                                <div class="mt-2">
+                                                                                    <button type="button" class="btn btn-sm btn-outline-danger" t-att-onclick="'console.log(\'CLICK bouton supprimer image id=' + str(img.id) + '\');showDeleteConfirm(' + str(img.id) + ')'" data-debug="delete-photo"><span>Supprimer</span></button>
+                                                                                </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </t>
+                                                        </div>
+                                                    </div>
+                                                </t>
                                                 
                                                 <!-- Message d'erreur pour taille d'image -->
                                                 <div class="upload-error" id="upload-error" style="display: none;">
@@ -1581,10 +1642,10 @@
                                             <input type="hidden" name="product_quantity" id="product_quantity" value="1"/>
                                             
                                                                                                                                 <!-- Bouton d'ajout au panier -->
-                                            <button type="submit" class="btn-add-to-cart" form="design-config-form" id="add-to-cart-btn-compact" disabled="disabled">
+                                            <button type="submit" class="btn-add-to-cart" form="design-config-form" id="add-to-cart-btn-compact" disabled="disabled" t-att-data-edit="bool(agrandissement)">
                                                 <div class="btn-cart-content">
                                                     <i class="fa fa-shopping-cart"></i>
-                                                    <span id="btn-cart-text">Ajouter au panier</span>
+                                                    <span id="btn-cart-text"><t t-if="agrandissement">Voir / Enregistrer dans mon panier</t><t t-else="">Ajouter au panier</t></span>
                                                 </div>
                                                 <div class="btn-cart-price">
                                                     <span id="btn-cart-price">--</span> €
@@ -1655,6 +1716,8 @@
                         </div>
                     </div>
                 </div>
+                <!-- Inclusion forcée du modal suppression image et du container de toasts -->
+                <t t-call="agrandissement_photo.agrandissement_existing_image_modal"/>
                 
                 <!-- Styles modernes pour le configurateur design -->
                 <style>
@@ -3873,16 +3936,38 @@
                         reader.readAsDataURL(file);
                     }
                     
+                    // Fonction pour compter les images existantes cochées (Conserver)
+                    function countExistingKeptImages() {
+                        try {
+                            const kept = document.querySelectorAll('.existing-images .form-check-input:checked');
+                            return kept ? kept.length : 0;
+                        } catch (err) {
+                            return 0;
+                        }
+                    }
+
                     // Fonction pour mettre à jour le compteur d'images
                     function updateImageCount() {
                         const countElement = document.getElementById('image-count');
+                        const existingKept = countExistingKeptImages();
+                        const uploaded = window.uploadedFiles ? window.uploadedFiles.length : 0;
+                        const total = uploaded + existingKept;
                         if (countElement) {
-                            countElement.textContent = window.uploadedFiles.length;
+                            countElement.textContent = total;
                         }
-                        
+                        // Mettre à jour le champ caché envoyé au serveur indiquant combien d'images existantes sont conservées
+                        try {
+                            const existingKeptInput = document.getElementById('existing_kept_count');
+                            if (existingKeptInput) {
+                                existingKeptInput.value = countExistingKeptImages();
+                            }
+                        } catch (e) {
+                            console.debug('existing_kept_count non trouvé', e);
+                        }
+
                         // Mettre à jour l'état du bouton d'ajout au panier
                         updateCartButtonState();
-                        
+
                         // Mettre à jour l'état du bouton de la section Upload
                         updateUploadSectionButton();
                     }
@@ -3892,14 +3977,23 @@
                         const cartButton = document.getElementById('add-to-cart-btn-compact');
                         const cartMessage = document.getElementById('cart-info-message');
                         const cartText = document.getElementById('btn-cart-text');
-                        
+                        // Determine if we are in edit mode (agrandissement exists)
+                        let IS_EDIT_MODE = false;
+                        if (cartButton && cartButton.dataset && typeof cartButton.dataset.edit !== 'undefined') {
+                            IS_EDIT_MODE = cartButton.dataset.edit === 'true' || cartButton.dataset.edit === 'True';
+                        }
+
                         if (cartButton && cartMessage && cartText) {
-                            if (window.uploadedFiles.length > 0) {
-                                // Images téléversées - activer le bouton
+                            const uploaded = window.uploadedFiles ? window.uploadedFiles.length : 0;
+                            const existingKept = countExistingKeptImages();
+                            const hasAnyImage = uploaded > 0 || (IS_EDIT_MODE && existingKept > 0);
+
+                            if (hasAnyImage) {
+                                // Au moins une image (nouvelle ou existante cochée) - activer le bouton
                                 cartButton.disabled = false;
                                 cartButton.classList.remove('disabled');
                                 cartMessage.classList.add('hidden');
-                                cartText.textContent = 'Ajouter au panier';
+                                cartText.textContent = IS_EDIT_MODE ? 'Voir / Enregistrer dans mon panier' : 'Ajouter au panier';
                             } else {
                                 // Aucune image - désactiver le bouton
                                 cartButton.disabled = true;
@@ -3908,7 +4002,7 @@
                                 cartText.textContent = 'Images requises';
                             }
                         }
-                        
+
                         // Mettre à jour l'état du bouton "Terminé" de la section Upload
                         updateUploadSectionButton();
                     }
@@ -4058,6 +4152,149 @@
                             });
                         } else {
                             console.error('Élément preview-grid non trouvé');
+                        }
+                    }
+
+                    // Confirmation modal handling and AJAX deletion for existing images
+                    let __pending_delete_image_id = null;
+                    function showDeleteConfirm(imageId) {
+                        console.log('[showDeleteConfirm] appelé avec imageId=', imageId);
+                        __pending_delete_image_id = imageId;
+                        const modal = document.getElementById('existing-image-delete-modal');
+                        if (modal) {
+                            modal.style.display = 'flex';
+                            console.log('[showDeleteConfirm] modal affiché');
+                        } else {
+                            console.warn('[showDeleteConfirm] modal non trouvé, fallback suppression directe');
+                            confirmDeleteExistingImage();
+                        }
+                    }
+
+                    function hideDeleteConfirm() {
+                        console.log('[hideDeleteConfirm] appelé');
+                        __pending_delete_image_id = null;
+                        const modal = document.getElementById('existing-image-delete-modal');
+                        if (modal) {
+                            modal.style.display = 'none';
+                        }
+                    }
+
+                    async function confirmDeleteExistingImage() {
+                        const imageId = __pending_delete_image_id;
+                        console.log('[confirmDeleteExistingImage] appelé avec imageId=', imageId);
+                        if (!imageId) {
+                            console.warn('[confirmDeleteExistingImage] imageId manquant');
+                            hideDeleteConfirm();
+                            return;
+                        }
+                        try {
+                            // Envoi POST au serveur pour supprimer l'image via JSONRPC
+                            const payload = { image_id: imageId };
+                            console.log('[confirmDeleteExistingImage] envoi requête fetch POST /agrandissement/delete_image', JSON.stringify(payload));
+                            const resp = await fetch('/agrandissement/delete_image', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                },
+                                credentials: 'same-origin',
+                                body: JSON.stringify(payload)
+                            });
+
+                            if (!resp.ok) {
+                                const text = await resp.text();
+                                console.error('[confirmDeleteExistingImage] Erreur suppression image:', resp.status, text);
+                                alert('Erreur lors de la suppression de l\'image.');
+                                hideDeleteConfirm();
+                                return;
+                            }
+
+                            const data = await resp.json();
+                            console.log('[confirmDeleteExistingImage] réponse serveur (raw):', data);
+                            // Support JSON-RPC envelope: {jsonrpc:'2.0', id:..., result: {...}}
+                            const result = (data && data.result) ? data.result : data;
+                            console.log('[confirmDeleteExistingImage] réponse serveur (result):', result);
+                            if (result && result.success) {
+                                // Update UI: uncheck and remove card from DOM
+                                const chk = document.getElementById('keep_image_' + imageId);
+                                if (chk) chk.checked = false;
+                                // find the column container for this image and remove it
+                                let cardCol = null;
+                                if (chk) {
+                                    cardCol = chk.closest('.col-4');
+                                }
+                                if (!cardCol) {
+                                    // fallback: try to locate by input name
+                                    const possible = document.querySelector('[id="keep_image_' + imageId + '"]');
+                                    if (possible) cardCol = possible.closest('.col-4');
+                                }
+                                if (cardCol) {
+                                    cardCol.remove();
+                                    console.log('[confirmDeleteExistingImage] carte supprimée du DOM pour imageId', imageId);
+                                } else {
+                                    console.log('[confirmDeleteExistingImage] pas de carte trouvée pour imageId', imageId);
+                                }
+                                // Mettre à jour les compteurs et l'état des boutons
+                                try { updateImageCount(); } catch (e) { console.error('updateImageCount error', e); }
+                                try { updateCartButtonState(); } catch (e) { console.error('updateCartButtonState error', e); }
+                                try { updateUploadSectionButton(); } catch (e) { /* non critique */ }
+                                // show toast success
+                                try { showToast('Image supprimée', 'success'); } catch(e){}
+                            } else {
+                                console.error('[confirmDeleteExistingImage] Suppression image échouée', result || data);
+                                showToast('Impossible de supprimer l\'image', 'error');
+                            }
+                        } catch (e) {
+                            console.error('[confirmDeleteExistingImage] Exception', e);
+                            showToast('Erreur lors de la suppression de l\'image.', 'error');
+                        } finally {
+                            hideDeleteConfirm();
+                        }
+                    }
+
+                    // DEBUG GLOBAL : log tous les clics sur le document
+                    document.addEventListener('click', function(e) {
+                        if (e.target && e.target.getAttribute && e.target.getAttribute('data-debug') === 'delete-photo') {
+                            console.log('[DEBUG GLOBAL] Clic sur bouton suppression photo', e.target);
+                        }
+                    });
+                    // Toast helper
+                    function showToast(message, type) {
+                        try {
+                            const container = document.getElementById('agr-toast-container');
+                            if (!container) return;
+                            const toast = document.createElement('div');
+                            toast.style.pointerEvents = 'auto';
+                            toast.style.minWidth = '200px';
+                            toast.style.padding = '0.6rem 0.9rem';
+                            toast.style.borderRadius = '8px';
+                            toast.style.color = 'white';
+                            toast.style.boxShadow = '0 6px 18px rgba(0,0,0,0.12)';
+                            toast.style.opacity = '0';
+                            toast.style.transition = 'opacity 0.25s, transform 0.25s';
+                            toast.style.transform = 'translateY(-6px)';
+                            if (type === 'success') {
+                                toast.style.background = '#16a34a';
+                            } else if (type === 'error') {
+                                toast.style.background = '#ef4444';
+                            } else {
+                                toast.style.background = '#111827';
+                            }
+                            toast.textContent = message;
+                            container.appendChild(toast);
+                            // animate in
+                            requestAnimationFrame(() => {
+                                toast.style.opacity = '1';
+                                toast.style.transform = 'translateY(0)';
+                            });
+                            // remove after 3s
+                            setTimeout(() => {
+                                toast.style.opacity = '0';
+                                toast.style.transform = 'translateY(-6px)';
+                                setTimeout(() => toast.remove(), 300);
+                            }, 3000);
+                        } catch (e) {
+                            console.error('showToast error', e);
                         }
                     }
                     
@@ -4691,6 +4928,17 @@
                         
                         // Initialiser l'état du bouton de la section Upload
                         updateUploadSectionButton();
+
+                        // Attacher des écouteurs aux cases "Conserver" des images existantes
+                        const existingChecks = document.querySelectorAll('.existing-images .form-check-input');
+                        if (existingChecks && existingChecks.length > 0) {
+                            existingChecks.forEach(chk => {
+                                chk.addEventListener('change', function() {
+                                    // Mettre à jour le compteur et l'état du bouton
+                                    updateImageCount();
+                                });
+                            });
+                        }
                         
                         // Initialiser le filtrage des supports et dimensions
                         setTimeout(() => {
@@ -5301,6 +5549,12 @@
                     window.validateStepAndContinue = validateStepAndContinue;
                     window.handleSupportChange = handleSupportChange;
                     window.handleDimensionChange = handleDimensionChange;
+
+                    // Exposer explicitement les fonctions de suppression d'image et le toast
+                    window.showDeleteConfirm = showDeleteConfirm;
+                    window.hideDeleteConfirm = hideDeleteConfirm;
+                    window.confirmDeleteExistingImage = confirmDeleteExistingImage;
+                    window.showToast = showToast;
                     
                     // Fonction pour mettre à jour le résumé de configuration
                     function updateConfigSummary() {
@@ -5510,4 +5764,20 @@
         </template>
 
     </data>
+
+    <!-- Héritage du template panier pour ajouter un lien 'Modifier' sur les lignes agrandissement -->
+    <template id="website_cart_inherit_modify_agrandissement" inherit_id="website_sale.cart_lines" name="Agrandissement - Lien Modifier dans Panier">
+        <!-- Insérer un lien 'Modifier' après le conteneur de boutons de ligne (point stable dans website_sale.cart_lines) -->
+        <xpath expr="//div[@name='o_wsale_cart_line_button_container']" position="after">
+            <t>
+                <t t-if="line.agrandissement_id">
+                    <div class="o_agrandissement_modify_link my-2 d-inline-block">
+                        <a t-att-href="'/agrandissement/configure_design/' + str(line.agrandissement_id.design_id.id) + '?order_line_id=' + str(line.id)" class="btn btn-sm btn-outline-primary btn-modify-config">
+                            <i class="fa fa-pencil me-1"/>Modifier
+                        </a>
+                    </div>
+                </t>
+            </t>
+        </xpath>
+    </template>
 </odoo> 

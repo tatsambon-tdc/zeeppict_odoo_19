@@ -137,3 +137,71 @@ class SaleOrder(models.Model):
                 'default_order_line_id': False,
             }
         } 
+
+
+class SaleOrderLine(models.Model):
+    """
+    Extension de sale.order.line pour stocker le lien vers un agrandissement
+    et maintenir la cohérence entre la ligne et l'enregistrement d'agrandissement.
+    """
+    _inherit = 'sale.order.line'
+
+    agrandissement_id = fields.Many2one(
+        'agrandissement',
+        string='Agrandissement',
+        ondelete='set null',
+        copy=False,
+        index=True,
+        help="Agrandissement personnalisé lié à cette ligne de commande"
+    )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = super().create(vals_list)
+        for line in lines:
+            if line.agrandissement_id:
+                try:
+                    line.agrandissement_id.sudo().write({'order_line_id': line.id})
+                except Exception:
+                    _logger = getattr(__import__('logging'), 'getLogger')(__name__)
+                    _logger.exception('Impossible de lier agrandissement -> order_line lors de la création de la ligne')
+        return lines
+
+    def write(self, vals):
+        # Récupérer les anciens agrandissements avant modification si nécessaire
+        old_agrandissements = {}
+        if 'agrandissement_id' in vals:
+            for line in self:
+                old_agrandissements[line.id] = line.agrandissement_id.id if line.agrandissement_id else False
+
+        res = super().write(vals)
+
+        # Après écriture, maintenir la référence inverse order_line_id
+        if 'agrandissement_id' in vals:
+            for line in self:
+                try:
+                    if line.agrandissement_id:
+                        line.agrandissement_id.sudo().write({'order_line_id': line.id})
+                    else:
+                        # Si le champ a été retiré, nettoyer l'ancien agrandissement
+                        old_id = old_agrandissements.get(line.id)
+                        if old_id:
+                            try:
+                                self.env['agrandissement'].sudo().browse(old_id).write({'order_line_id': False})
+                            except Exception:
+                                pass
+                except Exception:
+                    _logger = getattr(__import__('logging'), 'getLogger')(__name__)
+                    _logger.exception('Impossible de maintenir la liaison agrandissement -> order_line lors de l\'écriture')
+
+        return res
+
+    def unlink(self):
+        for line in self:
+            if line.agrandissement_id:
+                try:
+                    line.agrandissement_id.sudo().write({'order_line_id': False})
+                except Exception:
+                    _logger = getattr(__import__('logging'), 'getLogger')(__name__)
+                    _logger.exception('Impossible de nettoyer agrandissement.order_line_id lors de la suppression de la ligne')
+        return super().unlink()

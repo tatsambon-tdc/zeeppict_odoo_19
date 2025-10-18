@@ -81,16 +81,48 @@ class AgrandissementController(http.Controller):
         try:
             service = request.env['agrandissement.service'].sudo()
             design = service.validate_design_id(design_id)
+            # Support d'edition: si order_line_id est fourni en query param,
+            # charger l'agrandissement existant reli la ligne et prremplir le formulaire
+            order_line_id = kwargs.get('order_line_id') or request.params.get('order_line_id')
+            agrandissement = None
+            order_line = None
+            if order_line_id:
+                try:
+                    order_line = request.env['sale.order.line'].sudo().browse(int(order_line_id))
+                    if order_line and order_line.exists() and order_line.agrandissement_id:
+                        agrandissement = order_line.agrandissement_id.sudo()
+                        # overwrite the design variable with the existing agrandissement design
+                        design = agrandissement.design_id
+                        # store in session so the add/update action can detect edit mode
+                        request.session['current_agrandissement_id'] = agrandissement.id
+                        request.session['current_order_line_id'] = order_line.id
+                except Exception:
+                    _logger.warning('Order line %s introuvable pour l\'edition', order_line_id)
             config_data = service.get_configuration_data()
 
             # NE PAS créer de produit temporaire ici
-            request.session['current_design_id'] = design.id
+            # si on est en edition on a dja prrempli current_agrandissement_id
+            if not request.session.get('current_agrandissement_id'):
+                request.session['current_design_id'] = design.id
+            else:
+                # keep current_design_id consistent
+                request.session['current_design_id'] = design.id
+
+            # Récupérer la commande website courante (pour le badge panier)
+            order = None
+            try:
+                order = request.website.sale_get_order(force_create=False)
+            except Exception:
+                order = None
 
             values = {
                 'design': design,
                 'dimensions': config_data['dimensions'],
                 'supports': config_data['supports'],
                 'prix_dict': config_data['prix_dict'],
+                'website_sale_order': order,
+                'agrandissement': agrandissement,
+                'order_line': order_line,
             }
             return request.render('agrandissement_photo.website_design_configurator', values)
 
@@ -114,15 +146,78 @@ class AgrandissementController(http.Controller):
                 'texte_personnalise': post.get('texte_personnalise', ''),
                 'quantity': int(post.get('quantity', 1)),
                 'user_images': request.httprequest.files.getlist('user_images'),
+                'current_agrandissement_id': post.get('current_agrandissement_id'),
+                'current_order_line_id': post.get('current_order_line_id'),
             }
 
-            # Vérification : au moins une image doit être téléversée
-            if not data['user_images']:
-                raise ValidationError(_('Vous devez téléverser au moins une image avant de créer l\'agrandissement.'))
+            # Vérification : au moins une image (nouvelle ou conservée) doit exister
+            user_images = data.get('user_images') or []
+            if not user_images:
+                # if editing an existing agrandissement, allow no new uploads only if at least one existing image is kept
+                if data.get('current_agrandissement_id'):
+                    # Fast path: if the form sent existing_kept_count and it's > 0, accept
+                    try:
+                        existing_kept_count = int(request.params.get('existing_kept_count') or 0)
+                    except Exception:
+                        existing_kept_count = 0
+
+                    if existing_kept_count > 0:
+                        # ok - at least one existing image was marked as kept on client side
+                        pass
+                    else:
+                        # Fallback: check for any keep_image_<id> checkbox in params (safer)
+                        keep_any = False
+                        try:
+                            agr = request.env['agrandissement'].sudo().browse(int(data.get('current_agrandissement_id')))
+                            if agr and agr.exists():
+                                for img in agr.image_ids:
+                                    if request.params.get(f'keep_image_{img.id}') in ('on', 'true', '1'):
+                                        keep_any = True
+                                        break
+                        except Exception:
+                            keep_any = False
+                        if not keep_any:
+                            raise ValidationError(_('Vous devez téléverser au moins une image ou conserver une image existante.'))
+                else:
+                    raise ValidationError(_('Vous devez téléverser au moins une image avant de créer l\'agrandissement.'))
 
             # Créer l’agrandissement uniquement si toutes les données sont présentes
-            agrandissement = service.create_agrandissement(data)
-            design = agrandissement.design_id
+            agrandissement = None
+            design = None
+            if data.get('current_agrandissement_id'):
+                try:
+                    agrandissement = request.env['agrandissement'].sudo().browse(int(data.get('current_agrandissement_id')))
+                    if agrandissement and agrandissement.exists():
+                        # Update basic fields
+                        agrandissement.sudo().write({
+                            'dimension_id': int(data['dimension_id']),
+                            'support_id': int(data['support_id']),
+                            'texte_personnalise': data.get('texte_personnalise', ''),
+                        })
+                        # Preserve existing images according to checkboxes: keep_image_<id>
+                        existing_keep_ids = []
+                        for img in agrandissement.image_ids:
+                            checkbox_name = f'keep_image_{img.id}'
+                            if request.params.get(checkbox_name) in ('on', 'true', '1'):
+                                existing_keep_ids.append(img.id)
+                        # Remove images not kept
+                        to_unlink = agrandissement.image_ids.filtered(lambda i: i.id not in existing_keep_ids)
+                        if to_unlink:
+                            try:
+                                to_unlink.sudo().unlink()
+                            except Exception:
+                                _logger.exception('Impossible de supprimer certaines images lors de la mise à jour')
+                        # Process newly uploaded images
+                        service._process_uploaded_images(agrandissement, data.get('user_images') or [])
+                        agrandissement.sudo().action_configure()
+                        design = agrandissement.design_id
+                except Exception:
+                    _logger.exception('Erreur lors de la mise à jour de l\'agrandissement existant')
+
+            if not agrandissement:
+                # Créer l’agrandissement uniquement si toutes les données sont présentes
+                agrandissement = service.create_agrandissement(data)
+                design = agrandissement.design_id
 
             temp_product = request.env['product.template'].sudo().create({
                 'name': f"Agrandissement - Design {design.id}",
@@ -150,57 +245,114 @@ class AgrandissementController(http.Controller):
                 except Exception:
                     order = None
 
+            if not order:
+                try:
+                    order = request.website._create_cart()
+                except Exception:
+                    order = None
+
+            # Dernier recours : chercher/créer une commande draft et l'attacher à la session
+            if not order:
+                partner = None
+                try:
+                    public_user = request.env.ref('base.public_user')
+                    if request.env.user and request.env.user.id != public_user.id:
+                        partner = request.env.user.partner_id
+                except Exception:
+                    if request.env.user and request.env.user.login:
+                        partner = request.env.user.partner_id
+
+                domain = [('state', '=', 'draft')]
+                if partner:
+                    domain.append(('partner_id', '=', partner.id))
+                order = request.env['sale.order'].sudo().search(domain, limit=1)
                 if not order:
-                    try:
-                        order = request.website._create_cart()
-                    except Exception:
-                        order = None
+                    order_vals = {
+                        'partner_id': partner.id if partner else False,
+                        'company_id': request.env.company.id,
+                        'user_id': request.env.user.id,
+                        'website_id': request.website.id,
+                    }
+                    order = request.env['sale.order'].sudo().create(order_vals)
 
-                if not order:
-                    partner = None
-                    try:
-                        public_user = request.env.ref('base.public_user')
-                        if request.env.user and request.env.user.id != public_user.id:
-                            partner = request.env.user.partner_id
-                    except Exception:
-                        if request.env.user and request.env.user.login:
-                            partner = request.env.user.partner_id
+            # Assurer que la session référence la commande website et le cart_quantity
+            try:
+                # Forcer un refresh des quantités côté serveur après création éventuelle
+                cart_quantity = int(order.cart_quantity or 0)
+                request.session['sale_order_id'] = order.id
+                request.session['website_sale_cart_quantity'] = cart_quantity
+                request.cart = order
+            except Exception as err:
+                _logger.warning('Impossible d’écrire sale_order_id ou website_sale_cart_quantity dans la session; le panier peut ne pas s’afficher. %s', err)
 
-                    domain = [('state', '=', 'draft')]
-                    if partner:
-                        domain.append(('partner_id', '=', partner.id))
-                    order = request.env['sale.order'].sudo().search(domain, limit=1)
-                    if not order:
-                        order_vals = {
-                            'partner_id': partner.id if partner else False,
-                            'company_id': request.env.company.id,
-                            'user_id': request.env.user.id,
-                            'website_id': request.website.id,
-                        }
-                        order = request.env['sale.order'].sudo().create(order_vals)
-
-                    try:
-                        request.session['sale_order_id'] = order.id
-                        request.session['website_sale_cart_quantity'] = order.cart_quantity
-                        request.cart = order
-                    except Exception:
-                        _logger.warning('Impossible d’écrire sale_order_id dans la session; le panier peut ne pas s’afficher.')
-
-            # Ajouter la ligne au panier
+            # Ajouter ou mettre à jour la ligne au panier
             product = temp_product.product_variant_id
             if not product:
                 raise ValidationError(_('Produit non disponible pour l\'ajout au panier.'))
 
-            line = order.order_line.filtered(lambda l: l.product_id == product)
-            if line:
-                line.sudo().write({'product_uom_qty': line.product_uom_qty + data['quantity']})
-            else:
-                order.sudo().write({'order_line': [(0, 0, {
-                    'product_id': product.id,
-                    'product_uom_qty': data['quantity'],
-                    'price_unit': temp_product.list_price,
-                    'name': temp_product.name,
-                })]})
+            # assure order exists before manipulating ses lignes
+            if not order:
+                raise ValidationError(_('Impossible de récupérer ou créer une commande pour le panier.'))
+
+            handled_line = False
+
+            # Si on est en mode édition explicite (order_line fourni), mettre à jour cette ligne en priorité
+            if data.get('current_order_line_id'):
+                try:
+                    order_line = request.env['sale.order.line'].sudo().browse(int(data.get('current_order_line_id')))
+                    if order_line and order_line.exists():
+                        order_line.sudo().write({
+                            'product_id': product.id,
+                            'product_uom_qty': data['quantity'],
+                            'price_unit': temp_product.list_price,
+                            'name': temp_product.name,
+                            'agrandissement_id': agrandissement.id,
+                        })
+                        agrandissement.sudo().write({'order_line_id': order_line.id})
+                        handled_line = True
+                except Exception:
+                    _logger.exception('Impossible de mettre à jour la ligne existante du panier')
+
+            # Si la mise à jour par order_line n'a pas eu lieu, chercher une ligne existante par produit
+            if not handled_line:
+                line = order.order_line.filtered(lambda l: l.product_id == product)
+                if line:
+                    line = line.sudo()
+                    line.write({'product_uom_qty': line.product_uom_qty + data['quantity']})
+                    # Associer l'agrandissement à la ligne existante
+                    try:
+                        line.agrandissement_id = agrandissement
+                        agrandissement.sudo().write({'order_line_id': line.id})
+                    except Exception:
+                        _logger.exception('Impossible d\'associer agrandissement à la ligne existante')
+                else:
+                    # Créer une nouvelle ligne si aucune correspondance
+                    order.sudo().write({'order_line': [(0, 0, {
+                        'product_id': product.id,
+                        'product_uom_qty': data['quantity'],
+                        'price_unit': temp_product.list_price,
+                        'name': temp_product.name,
+                        'agrandissement_id': agrandissement.id,
+                                })]})
+                    # récupérer la ligne créée et associer l'agrandissement inverse si nécessaire
+                    try:
+                        new_line = order.order_line.filtered(lambda l: l.product_id == product and l.agrandissement_id == agrandissement)
+                        if new_line:
+                            agrandissement.sudo().write({'order_line_id': new_line[0].id})
+                    except Exception:
+                        _logger.exception('Impossible de lier agrandissement -> order_line après création')
+                            # --- Mettre à jour la session pour activer le badge du panier ---
+            # Après avoir écrit/modifié la ligne, recalculer et forcer la mise à jour en session
+            try:
+                # refresh the order to ensure computed fields are up-to-date
+                order.invalidate_cache()
+                cart_quantity = int(order.cart_quantity or 0)
+                request.session['website_sale_cart_quantity'] = cart_quantity
+                request.session['sale_order_id'] = order.id
+                request.cart = order
+                _logger.info("[AGRANDISSEMENT] Panier mis à jour : %s article(s)", cart_quantity)
+            except Exception as e:
+                _logger.warning("Impossible de mettre à jour le badge du panier : %s", e)
 
             return request.redirect('/shop/cart')
 
@@ -215,7 +367,68 @@ class AgrandissementController(http.Controller):
     def error_page(self, **kwargs):
         """Page d’erreur personnalisée."""
         message = kwargs.get('message', 'Une erreur est survenue')
-        return request.render('agrandissement_photo.error_page', {'error_message': message})
+        order = None
+        try:
+            order = request.website.sale_get_order(force_create=False)
+        except Exception:
+            order = None
+        return request.render('agrandissement_photo.error_page', {
+            'error_message': message,
+            'website_sale_order': order,
+        })
+
+    @route(['/agrandissement/delete_image'], type='jsonrpc', auth='public', website=True, methods=['POST'])
+    def delete_image(self, **post):
+        """Supprime immédiatement une image existante via AJAX.
+        Paramètres attendus : image_id
+        Retourne JSON {success: True} ou {success: False, error: 'msg'}
+        """
+        try:
+            _logger.debug('[delete_image] post kwargs: %s', bool(post) and post or '{}')
+            # 1) Try common sources first
+            image_id = post.get('image_id') or request.params.get('image_id')
+
+            # 2) If not found, try to parse raw body (handles JSON fetch and JSON-RPC envelopes)
+            if not image_id:
+                try:
+                    raw = request.httprequest.get_data(as_text=True) or ''
+                    _logger.debug('[delete_image] raw body: %s', raw[:1000])
+                    if raw:
+                        parsed = json.loads(raw)
+                        # JSON-RPC envelope: params may contain our dict
+                        if isinstance(parsed, dict) and 'params' in parsed and isinstance(parsed['params'], dict):
+                            image_id = parsed['params'].get('image_id')
+                        # Direct JSON payload: {"image_id": 123}
+                        elif isinstance(parsed, dict) and 'image_id' in parsed:
+                            image_id = parsed.get('image_id')
+                except Exception as e:
+                    _logger.debug('[delete_image] impossible de parser le body JSON: %s', e)
+
+            if not image_id:
+                _logger.warning('[delete_image] image_id introuvable après tentatives (post, params, body)')
+                return {'success': False, 'error': 'image_id manquant'}
+
+            # Le modèle s'appelle `photo.agrandissement.image` (dot notation)
+            img = request.env['photo.agrandissement.image'].sudo().browse(int(image_id))
+            if not img or not img.exists():
+                return {'success': False, 'error': 'image introuvable'}
+
+            # Soft-delete preferred: set active=False if the field exists
+            try:
+                # attempt soft-delete
+                img.sudo().write({'active': False})
+                return {'success': True, 'message': 'image archived'}
+            except Exception:
+                # fallback: unlink if soft-delete not supported
+                try:
+                    img.sudo().unlink()
+                    return {'success': True, 'message': 'image deleted'}
+                except Exception as e:
+                    _logger.exception('Erreur suppression image via AJAX - unlink fallback')
+                    return {'success': False, 'error': str(e)}
+        except Exception as e:
+            _logger.exception('delete_image exception')
+            return {'success': False, 'error': str(e)}
 
     # --------------------------------------------------------
     # API REST - DESIGN, AGRANDISSEMENT ET STATISTIQUES
@@ -310,7 +523,9 @@ class AgrandissementController(http.Controller):
 # EXTENSION SHOP / CHECKOUT (WebsiteSale)
 # =====================================================================
 try:
-    from odoo.addons.website_sale.controllers.main import WebsiteSale
+    import importlib
+    _mod = importlib.import_module('odoo.addons.website_sale.controllers.main')
+    WebsiteSale = getattr(_mod, 'WebsiteSale', None)
 except Exception:
     WebsiteSale = None
 
@@ -335,6 +550,13 @@ class WebsiteSaleAgrandissement(WebsiteSale if WebsiteSale is not None else obje
             ('is_agrandissement_product', '=', True)
         ])
 
+        # Récupérer la commande website (pour le badge panier)
+        order = None
+        try:
+            order = request.website.sale_get_order(force_create=False)
+        except Exception:
+            order = None
+
         return request.render('agrandissement_photo.website_shop_designs', {
             'designs': designs,
             'products': products,
@@ -342,6 +564,7 @@ class WebsiteSaleAgrandissement(WebsiteSale if WebsiteSale is not None else obje
             'search_filter': post.get('search_filter', ''),
             'category_filter': post.get('category_filter', ''),
             'total_designs': len(designs),
+            'website_sale_order': order,
         })
 
     @route(['/shop/checkout'], type='http', auth="user", website=True)
