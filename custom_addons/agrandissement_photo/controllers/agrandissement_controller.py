@@ -196,19 +196,29 @@ class AgrandissementController(http.Controller):
                         })
                         # Preserve existing images according to checkboxes: keep_image_<id>
                         existing_keep_ids = []
-                        for img in agrandissement.image_ids:
+                        # Only consider currently active images when deciding what to keep/remove
+                        for img in agrandissement.image_ids.filtered(lambda i: i.active):
                             checkbox_name = f'keep_image_{img.id}'
                             if request.params.get(checkbox_name) in ('on', 'true', '1'):
                                 existing_keep_ids.append(img.id)
-                        # Remove images not kept
-                        to_unlink = agrandissement.image_ids.filtered(lambda i: i.id not in existing_keep_ids)
+
+                        # Remove images not kept (only active ones)
+                        to_unlink = agrandissement.image_ids.filtered(lambda i: i.active and i.id not in existing_keep_ids)
                         if to_unlink:
                             try:
                                 to_unlink.sudo().unlink()
                             except Exception:
                                 _logger.exception('Impossible de supprimer certaines images lors de la mise à jour')
+
                         # Process newly uploaded images
                         service._process_uploaded_images(agrandissement, data.get('user_images') or [])
+
+                        # After processing deletions and uploads, ensure at least one active image remains
+                        active_images = agrandissement.image_ids.filtered(lambda i: i.active)
+                        if not active_images:
+                            # No active images left -> invalid
+                            raise ValidationError(_('Vous devez téléverser au moins une image ou conserver une image existante.'))
+
                         agrandissement.sudo().action_configure()
                         design = agrandissement.design_id
                 except Exception:
@@ -357,8 +367,28 @@ class AgrandissementController(http.Controller):
             return request.redirect('/shop/cart')
 
         except ValidationError as e:
+            # Render the configurator again with an inline error message (better UX than redirect)
             _logger.error(f"Erreur validation ajout panier: {e}")
-            return request.redirect('/agrandissement/error?message=Configuration%20invalide')
+            try:
+                config_data = service.get_configuration_data()
+            except Exception:
+                config_data = {'dimensions': [], 'supports': [], 'prix_dict': {}}
+            order = None
+            try:
+                order = request.website.sale_get_order(force_create=False)
+            except Exception:
+                order = None
+            values = {
+                'design': request.env['photo.design'].browse(int(post.get('design_id'))) if post.get('design_id') else None,
+                'dimensions': config_data.get('dimensions'),
+                'supports': config_data.get('supports'),
+                'prix_dict': config_data.get('prix_dict'),
+                'website_sale_order': order,
+                'agrandissement': agrandissement if 'agrandissement' in locals() else None,
+                'order_line': order_line if 'order_line' in locals() else None,
+                'error_message': str(e),
+            }
+            return request.render('agrandissement_photo.website_design_configurator', values)
         except Exception as e:
             _logger.exception("Erreur ajout design au panier")
             return request.redirect('/agrandissement/error?message=Erreur%20lors%20de%20l\'ajout%20au%20panier')
@@ -413,19 +443,34 @@ class AgrandissementController(http.Controller):
             if not img or not img.exists():
                 return {'success': False, 'error': 'image introuvable'}
 
-            # Soft-delete preferred: set active=False if the field exists
+            # Before deleting, ensure we don't remove the last active image of the agrandissement
             try:
-                # attempt soft-delete
-                img.sudo().write({'active': False})
-                return {'success': True, 'message': 'image archived'}
-            except Exception:
-                # fallback: unlink if soft-delete not supported
+                agr = False
+                if hasattr(img, 'agrandissement_id'):
+                    agr = img.agrandissement_id
+                # If agrandissement exists, check remaining active images excluding this one
+                if agr and agr.exists():
+                    remaining = agr.image_ids.filtered(lambda i: i.active and i.id != img.id)
+                    if not remaining:
+                        # Do not allow deleting the last active image
+                        _logger.warning('Tentative de suppression de la dernière image pour agrandissement %s', agr.id)
+                        return {'success': False, 'error': "Impossible de supprimer la dernière image. Conservez au moins une image."}
+
+                # Soft-delete preferred: set active=False if the field exists
                 try:
-                    img.sudo().unlink()
-                    return {'success': True, 'message': 'image deleted'}
-                except Exception as e:
-                    _logger.exception('Erreur suppression image via AJAX - unlink fallback')
-                    return {'success': False, 'error': str(e)}
+                    img.sudo().write({'active': False})
+                    return {'success': True, 'message': 'image archived'}
+                except Exception:
+                    # fallback: unlink if soft-delete not supported
+                    try:
+                        img.sudo().unlink()
+                        return {'success': True, 'message': 'image deleted'}
+                    except Exception as e:
+                        _logger.exception('Erreur suppression image via AJAX - unlink fallback')
+                        return {'success': False, 'error': str(e)}
+            except Exception as e:
+                _logger.exception('Erreur lors de la vérification avant suppression image')
+                return {'success': False, 'error': str(e)}
         except Exception as e:
             _logger.exception('delete_image exception')
             return {'success': False, 'error': str(e)}

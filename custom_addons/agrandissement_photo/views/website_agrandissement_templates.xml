@@ -470,6 +470,13 @@
         <template id="error_page" name="Page d'erreur">
             <t t-call="website.layout">
                 <div class="container py-5">
+                    <!-- Inline error message rendered when controller returns validation errors -->
+                    <t t-if="error_message">
+                        <div id="config-error-message" class="alert alert-danger" role="alert" style="margin-bottom:1.25rem;">
+                            <strong><i class="fa fa-exclamation-circle"></i> Erreur :</strong>
+                            <span style="margin-left:0.5rem;"><t t-esc="error_message"/></span>
+                        </div>
+                    </t>
                     <div class="row justify-content-center">
                         <div class="col-md-8">
                             <div class="card border-danger">
@@ -4059,6 +4066,47 @@
                         
                         console.log('=== FIN UPDATE UPLOAD SECTION BUTTON ===');
                     }
+
+                    // Validation finale avant soumission du formulaire : empêcher la création/modification sans image
+                    function validateFormHasImages(event) {
+                        try {
+                            const uploaded = window.uploadedFiles ? window.uploadedFiles.length : 0;
+                            const existingKept = countExistingKeptImages();
+                            const isEdit = (document.getElementById('add-to-cart-btn-compact') && document.getElementById('add-to-cart-btn-compact').dataset.edit === 'true');
+                            const hasAny = uploaded > 0 || (isEdit && existingKept > 0);
+                            if (!hasAny) {
+                                // Empêcher l'envoi
+                                if (event && event.preventDefault) event.preventDefault();
+                                showToast('Veuillez téléverser ou conserver au moins une image avant de continuer.', 'error');
+                                // Scroll vers la section upload
+                                const uploadEl = document.getElementById('upload-zone');
+                                if (uploadEl) uploadEl.scrollIntoView({behavior: 'smooth', block: 'center'});
+                                return false;
+                            }
+                            return true;
+                        } catch (e) {
+                            console.error('Erreur validation images avant soumission', e);
+                            return true; // ne pas bloquer si erreur de script
+                        }
+                    }
+
+                    // Attacher le handler sur le formulaire principal
+                    document.addEventListener('DOMContentLoaded', function() {
+                        try {
+                            const form = document.getElementById('design-config-form');
+                            if (form) {
+                                form.addEventListener('submit', function(e) {
+                                    // si validateFormHasImages retourne false, la soumission est bloquée
+                                    return validateFormHasImages(e);
+                                });
+                            }
+                            // Run initial state updates
+                            try { updateImageCount(); } catch(e){}
+                            try { updateCartButtonState(); } catch(e){}
+                        } catch (err) {
+                            console.error('Erreur initialisation validateFormHasImages', err);
+                        }
+                    });
                     
                     // Fonction pour afficher la prévisualisation
                     function showPreview() {
@@ -4242,7 +4290,20 @@
                                 try { showToast('Image supprimée', 'success'); } catch(e){}
                             } else {
                                 console.error('[confirmDeleteExistingImage] Suppression image échouée', result || data);
-                                showToast('Impossible de supprimer l\'image', 'error');
+                                // extraire message d'erreur serveur si disponible
+                                const errMsg = (result && result.error) ? result.error : (data && data.error) ? data.error : null;
+                                // Détection heuristique d'erreur 'dernière image' (fr/en)
+                                const isLastImageErr = errMsg && (errMsg.toLowerCase().includes('derni') || errMsg.toLowerCase().includes('last') || errMsg.toLowerCase().includes('aucune'));
+                                if (isLastImageErr) {
+                                    const friendly = 'Suppression impossible : cet agrandissement doit conserver au moins une image. Téléversez une nouvelle image, ou décochez "Conserver" sur une autre image avant de supprimer.';
+                                    try { showInlineDeletionWarning(friendly); } catch(e) { console.error(e); }
+                                    showToast(friendly, 'error');
+                                    // scroll vers la zone d'upload pour que l'utilisateur ajoute une image
+                                    const uploadEl = document.getElementById('upload-zone');
+                                    if (uploadEl) uploadEl.scrollIntoView({behavior: 'smooth', block: 'center'});
+                                } else {
+                                    showToast('Impossible de supprimer l\'image' + (errMsg ? ': ' + errMsg : ''), 'error');
+                                }
                             }
                         } catch (e) {
                             console.error('[confirmDeleteExistingImage] Exception', e);
@@ -4295,6 +4356,43 @@
                             }, 3000);
                         } catch (e) {
                             console.error('showToast error', e);
+                        }
+                    }
+
+                    // Affiche un message inline spécifique pour les erreurs de suppression (ex: dernière image)
+                    function showInlineDeletionWarning(message) {
+                        try {
+                            // Chercher le conteneur des images existantes
+                            let container = document.querySelector('.existing-images');
+                            if (!container) {
+                                // fallback: placer en haut du configurateur
+                                container = document.querySelector('.configurator-modern') || document.querySelector('.container');
+                            }
+                            if (!container) return;
+
+                            // Retirer d'éventuels warnings précédents
+                            const prev = container.querySelector('.agr-delete-warning');
+                            if (prev) prev.remove();
+
+                            const alert = document.createElement('div');
+                            alert.className = 'alert alert-warning agr-delete-warning';
+                            alert.style.marginBottom = '1rem';
+                            alert.setAttribute('role', 'alert');
+                            alert.innerHTML = `
+                                <strong><i class="fa fa-exclamation-triangle"></i> Attention :</strong>
+                                <span style="margin-left:0.5rem;">${message}</span>
+                                <button type="button" aria-label="Fermer" class="btn-close" style="float:right;opacity:0.6;margin-top:-6px;border:none;background:none;" title="Fermer">&times;</button>
+                            `;
+                            container.insertAdjacentElement('afterbegin', alert);
+
+                            // Fermer au clic
+                            const btn = alert.querySelector('.btn-close');
+                            if (btn) btn.addEventListener('click', function() { alert.remove(); });
+
+                            // Supprimer automatiquement après 10s
+                            setTimeout(() => { try { alert.remove(); } catch(e){} }, 10000);
+                        } catch (e) {
+                            console.error('showInlineDeletionWarning error', e);
                         }
                     }
                     
