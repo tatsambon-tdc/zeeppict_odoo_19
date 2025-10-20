@@ -43,8 +43,6 @@ Permet aux clients de :
     ],
     'assets': {
         'web.assets_frontend': [
-            'agrandissement_photo/static/src/css/website_agrandissement.css',
-            'agrandissement_photo/static/src/js/website_agrandissement.js',
         ],
         'web.assets_backend': [
         ],

@@ -336,6 +336,67 @@
                     console.log('PHOTO_PRIX_DICT final:', window.PHOTO_PRIX_DICT);
                     console.log('=== FIN DIAGNOSTIC TEMPLATE PRODUIT ===');
                 </script>
+                <script type="text/javascript"><![CDATA[
+                // Intercept add-to-cart form submit to POST via fetch and update floating cart badge
+                document.addEventListener('DOMContentLoaded', function () {
+                    function handleAjaxAddToCart(formId) {
+                        const form = document.getElementById(formId);
+                        if (!form) return;
+                        form.addEventListener('submit', function (ev) {
+                            ev.preventDefault();
+                            const url = form.getAttribute('action') || window.location.href;
+                            const formData = new FormData(form);
+                            fetch(url, {
+                                method: 'POST',
+                                body: formData,
+                                headers: {
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                }
+                            }).then(function (res) {
+                                if (res.headers.get('content-type') && res.headers.get('content-type').indexOf('application/json') !== -1) {
+                                    return res.json();
+                                }
+                                // fallback to full redirect
+                                window.location.href = '/shop/cart';
+                                }).then(function (data) {
+                                if (!data) return;
+                                if (data.success) {
+                                    // Update floating cart badge(s)
+                                    try {
+                                        var badges = document.querySelectorAll('.my_cart_quantity, .o_wsale_cart_quantity, .o_cart_badge, .my_cart_quantity_badge');
+                                        badges.forEach(function(b){ b.textContent = data.cart_quantity; });
+                                        // Also update session stored quantity via quick ajax render of cart lines
+                                        // Optionally show a toast
+                                        var toast = document.createElement('div');
+                                        toast.className = 'alert alert-success';
+                                        toast.style.position = 'fixed';
+                                        toast.style.top = '1rem';
+                                        toast.style.right = '1rem';
+                                        toast.style.zIndex = 12000;
+                                        toast.textContent = 'Panier mis à jour';
+                                        document.body.appendChild(toast);
+                                        // Keep the toast visible briefly then redirect to cart
+                                        setTimeout(function(){ document.body.removeChild(toast); }, 800);
+                                        // Redirect to cart after a short delay so the user sees the confirmation
+                                        setTimeout(function(){ window.location.href = '/shop/cart'; }, 900);
+                                    } catch (e) {
+                                        console.warn('Impossible de mettre à jour le badge du panier', e);
+                                        // Ensure we still redirect to cart even if badge update fails
+                                        window.location.href = '/shop/cart';
+                                    }
+                                } else if (data.error) {
+                                    alert(data.message || 'Erreur lors de l\'ajout au panier');
+                                }
+                            }).catch(function(err){
+                                console.error('Add to cart failed', err);
+                                window.location.href = '/shop/cart';
+                            });
+                        });
+                    }
+                    handleAjaxAddToCart('add-to-cart-form');
+                    handleAjaxAddToCart('design-config-form');
+                });
+                ]]></script>
                 <div class="container py-4">
                     <div class="row">
                         <!-- Image du design -->
@@ -409,7 +470,7 @@
                                     <!-- Upload multi-images -->
                                     <div class="form-group">
                                         <label for="user_images">Vos images à imprimer :</label>
-                                        <input type="file" class="form-control" name="user_images" id="user_images" accept="image/*" multiple="multiple" required="required"/>
+                                        <input type="file" class="form-control" name="user_images" id="user_images" accept="image/*" multiple="multiple" t-att-required="not agrandissement or not agrandissement.image_ids and 'required' or None"/>
                                         <small class="form-text text-muted">
                                             Formats acceptés : JPG, PNG, etc. (plusieurs fichiers possibles)
                                         </small>
@@ -425,10 +486,11 @@
                                     
                                     <!-- Bouton ajouter au panier / sauvegarder (mode édition) -->
                                     <button type="submit" class="btn btn-success btn-lg btn-block" id="add-to-cart-btn">
-                                        <i class="fa fa-shopping-cart"></i>
-                                        <t t-if="agrandissement">Voir / Enregistrer dans mon panier</t>
-                                        <t t-else="">Ajouter au panier</t>
-                                    </button>
+                                            <i class="fa fa-shopping-cart"></i>
+                                            <t t-if="agrandissement">Enregistrer</t>
+                                            <t t-else="">Ajouter au panier</t>
+                                        </button>
+                                        <div id="image-error-message" class="text-danger mt-2" style="display:none;"></div>
                                 </form>
                             </div>
                         </div>
@@ -1523,7 +1585,7 @@
                                                     <h4>Glissez vos images ici</h4>
                                                     <p>ou cliquez pour sélectionner</p>
                                                     <input type="file" class="upload-input" name="user_images" id="user_images" 
-                                                   accept="image/*" multiple="multiple" required="required"/>
+                                                                                                       accept="image/*" multiple="multiple" t-att-required="not agrandissement or not agrandissement.image_ids and 'required' or None"/>
                                                 </div>
                                                 <div class="upload-preview" id="upload-preview" style="display: none;">
                                                     <div class="preview-header">
@@ -4017,7 +4079,15 @@
                     // Fonction pour mettre à jour l'état du bouton de la section Upload
                     function updateUploadSectionButton() {
                         console.log('=== UPDATE UPLOAD SECTION BUTTON ===');
-                        console.log('Nombre d\'images téléversées:', window.uploadedFiles ? window.uploadedFiles.length : 0);
+                        
+                        // Compter toutes les images (nouvelles + existantes conservées)
+                        const newImagesCount = window.uploadedFiles ? window.uploadedFiles.length : 0;
+                        const keptImagesCount = countExistingKeptImages();
+                        const totalImages = newImagesCount + keptImagesCount;
+                        
+                        console.log('Images téléversées:', newImagesCount);
+                        console.log('Images existantes conservées:', keptImagesCount);
+                        console.log('Total images:', totalImages);
                         
                         // Chercher spécifiquement la section Upload par son contenu unique
                         let uploadSection = document.querySelector('.config-card:has(.upload-zone-modern)');
@@ -4040,21 +4110,19 @@
                             console.log('Bouton suivant trouvé:', !!nextBtn);
                             
                             if (nextBtn) {
-                                if (window.uploadedFiles && window.uploadedFiles.length > 0) {
-                                    // Images téléversées - activer le bouton "Terminé"
-                                    console.log('Activation du bouton Terminé');
+                                if (totalImages > 0) {
+                                    // Au moins une image (nouvelle ou conservée) - activer le bouton "Terminé"
+                                    console.log('Activation du bouton Terminé - Total images:', totalImages);
                                     nextBtn.disabled = false;
                                     nextBtn.style.opacity = '1';
                                     nextBtn.style.cursor = 'pointer';
-                                    nextBtn.textContent = 'Terminé';
                                     nextBtn.innerHTML = 'Terminé <i class="fas fa-check"></i>';
                                 } else {
                                     // Aucune image - désactiver le bouton
-                                    console.log('Désactivation du bouton - Images requises');
+                                    console.log('Désactivation du bouton - Aucune image');
                                     nextBtn.disabled = true;
                                     nextBtn.style.opacity = '0.5';
                                     nextBtn.style.cursor = 'not-allowed';
-                                    nextBtn.textContent = 'Images requises';
                                     nextBtn.innerHTML = 'Images requises <i class="fa fa-exclamation-triangle"></i>';
                                 }
                             } else {
@@ -5869,11 +5937,90 @@
         <xpath expr="//div[@name='o_wsale_cart_line_button_container']" position="after">
             <t>
                 <t t-if="line.agrandissement_id">
-                    <div class="o_agrandissement_modify_link my-2 d-inline-block">
+                    <div class="o_agrandissement_actions my-2 d-inline-flex align-items-center gap-2">
                         <a t-att-href="'/agrandissement/configure_design/' + str(line.agrandissement_id.design_id.id) + '?order_line_id=' + str(line.id)" class="btn btn-sm btn-outline-primary btn-modify-config">
                             <i class="fa fa-pencil me-1"/>Modifier
                         </a>
+                        <!-- Bouton Supprimer : réutilise le handler JS existant (js_delete_product) en liant le line.id via data-line-id -->
+                        <a href="#" class="js_delete_product btn btn-sm btn-outline-danger" t-att-data-line-id="line.id" title="Supprimer">
+                            <i class="fa fa-trash me-1"/>Supprimer
+                        </a>
                     </div>
+                </t>
+            </t>
+        </xpath>
+        <!-- Neutraliser le lien autour de l'image uniquement pour les lignes du panier -->
+        <xpath expr="//div[@class='o_cart_product_image']/t[@t-call='website_sale.cart_line_product_link']" position="replace">
+            <t>
+                <div class="o_cart_product_image">
+                    <!-- If this line is an agrandissement with a design image, show it in the thumbnail -->
+                    <t t-if="line.agrandissement_id and line.agrandissement_id.design_id and line.agrandissement_id.design_id.image">
+                        <img t-att-src="'/web/image/photo.design/' + str(line.agrandissement_id.design_id.id) + '/image'" class="img border rounded" t-att-alt="line._get_line_header()"/>
+                    </t>
+                    <!-- Fallback to product image for non-agrandissement lines or when no design image -->
+                    <t t-elif="not line._is_sellable() and line.product_id.image_128">
+                        <img t-att-src="image_data_uri(line.product_id.image_128)" class="img border rounded" t-att-alt="line.name_short"/>
+                    </t>
+                    <t t-else="">
+                        <div t-field="line.product_id.image_128" t-options="{ 'widget': 'image', 'qweb_img_responsive': False, 'class': 'border rounded' }"/>
+                    </t>
+                </div>
+            </t>
+        </xpath>
+
+        <!-- Neutraliser le lien autour du titre uniquement pour les lignes du panier -->
+        <xpath expr="//div[contains(@class,'flex-grow-1')]/div//t[@t-call='website_sale.cart_line_product_link']" position="replace">
+            <t>
+                <div>
+                    <h6 t-out="line._get_line_header()" class="text-wrap mb-1"/>
+                    <!-- Détails agrandissement : Dimension, Support, Message -->
+                    <t t-if="line.agrandissement_id">
+                        <div class="agrandissement-meta small text-muted">
+                            <div>
+                                <strong>Dimension:</strong>
+                                <t t-set="dim" t-value="line.agrandissement_id.dimension_id"/>
+                                <t t-if="dim">
+                                    <span t-out="str(dim.longueur) + ' × ' + str(dim.largeur) + ' cm'"/>
+                                </t>
+                                <t t-else="">
+                                    <span>—</span>
+                                </t>
+                            </div>
+                            <div>
+                                <strong>Support:</strong>
+                                <t t-set="sup" t-value="line.agrandissement_id.support_id"/>
+                                <t t-if="sup">
+                                    <span t-out="sup.matiere"/>
+                                </t>
+                                <t t-else="">
+                                    <span>—</span>
+                                </t>
+                            </div>
+                            <div>
+                                <strong>Message:</strong>
+                                <t t-set="msg" t-value="line.agrandissement_id.texte_personnalise"/>
+                                <t t-if="msg">
+                                    <span t-out="msg"/>
+                                </t>
+                                <t t-else="">
+                                    <span>Sans message</span>
+                                </t>
+                            </div>
+                            <div>
+                                <strong>Compte :</strong>
+                                <t t-set="count_photos" t-value="len(line.agrandissement_id.image_ids) if line.agrandissement_id and line.agrandissement_id.image_ids else 0"/>
+                                <span t-out="str(count_photos) + ' photo' + ('s' if count_photos > 1 else '')"/>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </xpath>
+        <!-- Remplacer l'ancre 'Remove' par une version conditionnelle qui n'affiche rien pour les agrandissements -->
+        <xpath expr="//div[@name='o_wsale_cart_line_button_container']/a[contains(@class,'js_delete_product')]" position="replace">
+            <t>
+                <t t-if="not line.agrandissement_id">
+                    <a href="#" class="js_delete_product small" aria-label="Remove from cart" title="Remove from cart">Remove</a>
                 </t>
             </t>
         </xpath>

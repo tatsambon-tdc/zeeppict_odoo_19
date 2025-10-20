@@ -153,33 +153,43 @@ class AgrandissementController(http.Controller):
             # Vérification : au moins une image (nouvelle ou conservée) doit exister
             user_images = data.get('user_images') or []
             if not user_images:
-                # if editing an existing agrandissement, allow no new uploads only if at least one existing image is kept
-                if data.get('current_agrandissement_id'):
-                    # Fast path: if the form sent existing_kept_count and it's > 0, accept
-                    try:
-                        existing_kept_count = int(request.params.get('existing_kept_count') or 0)
-                    except Exception:
-                        existing_kept_count = 0
-
-                    if existing_kept_count > 0:
-                        # ok - at least one existing image was marked as kept on client side
-                        pass
-                    else:
-                        # Fallback: check for any keep_image_<id> checkbox in params (safer)
-                        keep_any = False
-                        try:
-                            agr = request.env['agrandissement'].sudo().browse(int(data.get('current_agrandissement_id')))
-                            if agr and agr.exists():
-                                for img in agr.image_ids:
-                                    if request.params.get(f'keep_image_{img.id}') in ('on', 'true', '1'):
-                                        keep_any = True
-                                        break
-                        except Exception:
-                            keep_any = False
-                        if not keep_any:
-                            raise ValidationError(_('Vous devez téléverser au moins une image ou conserver une image existante.'))
-                else:
+                # If creating a new agrandissement: require at least one uploaded image
+                if not data.get('current_agrandissement_id'):
                     raise ValidationError(_('Vous devez téléverser au moins une image avant de créer l\'agrandissement.'))
+
+                # If editing an existing agrandissement: allow no new uploads as long as
+                # at least one existing active image remains OR at least one existing image
+                # has been explicitly kept in the form data. We only reject if the update
+                # would leave the agrandissement without active images.
+                try:
+                    agr = request.env['agrandissement'].sudo().browse(int(data.get('current_agrandissement_id')))
+                    if agr and agr.exists():
+                        # Count currently active images
+                        current_active_count = len(agr.image_ids.filtered(lambda i: i.active))
+                        # If the client indicated kept images via existing_kept_count, use it
+                        try:
+                            existing_kept_count = int(request.params.get('existing_kept_count') or 0)
+                        except Exception:
+                            existing_kept_count = 0
+                        if existing_kept_count > 0:
+                            # client explicitly keeps some images: OK
+                            pass
+                        else:
+                            # Fallback: inspect keep_image_<id> flags
+                            keep_any = False
+                            for img in agr.image_ids.filtered(lambda i: i.active):
+                                if request.params.get(f'keep_image_{img.id}') in ('on', 'true', '1'):
+                                    keep_any = True
+                                    break
+                            # If no keep flags and no current active images, it's invalid
+                            if not keep_any and current_active_count == 0:
+                                raise ValidationError(_('Vous devez téléverser au moins une image ou conserver une image existante.'))
+                except ValidationError:
+                    raise
+                except Exception:
+                    # If anything unexpected happens while checking existing images,
+                    # fallback to the conservative behavior and require an upload.
+                    raise ValidationError(_('Erreur lors de la vérification des images existantes. Veuillez téléverser au moins une image.'))
 
             # Créer l’agrandissement uniquement si toutes les données sont présentes
             agrandissement = None
@@ -354,8 +364,13 @@ class AgrandissementController(http.Controller):
                             # --- Mettre à jour la session pour activer le badge du panier ---
             # Après avoir écrit/modifié la ligne, recalculer et forcer la mise à jour en session
             try:
-                # refresh the order to ensure computed fields are up-to-date
-                order.invalidate_cache()
+                # Try to refresh computed fields when possible, but some environments
+                # (or proxy objects) may not expose invalidate_cache on the record.
+                try:
+                    if hasattr(order, 'invalidate_cache') and callable(getattr(order, 'invalidate_cache')):
+                        order.invalidate_cache()
+                except Exception:
+                    _logger.debug('invalidate_cache non disponible sur order, on saute le rafraîchissement')
                 cart_quantity = int(order.cart_quantity or 0)
                 request.session['website_sale_cart_quantity'] = cart_quantity
                 request.session['sale_order_id'] = order.id
@@ -363,6 +378,32 @@ class AgrandissementController(http.Controller):
                 _logger.info("[AGRANDISSEMENT] Panier mis à jour : %s article(s)", cart_quantity)
             except Exception as e:
                 _logger.warning("Impossible de mettre à jour le badge du panier : %s", e)
+
+            # If request comes from AJAX (fetch with X-Requested-With), return JSON to allow
+            # the frontend to update the floating badge without a full page redirect.
+            try:
+                resp = {'success': True, 'cart_quantity': cart_quantity}
+                # Robust AJAX detection: prefer X-Requested-With but accept other hints
+                xhr = request.httprequest.headers.get('X-Requested-With')
+                accept = request.httprequest.headers.get('Accept', '') or ''
+                content_type = request.httprequest.headers.get('Content-Type', '') or getattr(request.httprequest, 'mimetype', '') or ''
+                referer = request.httprequest.headers.get('Referer', '') or ''
+                is_ajax = False
+                if xhr and xhr == 'XMLHttpRequest':
+                    is_ajax = True
+                elif request.params.get('ajax') in ('1', 'true', 'on'):
+                    is_ajax = True
+                elif 'application/json' in accept:
+                    is_ajax = True
+                # Note: we intentionally do NOT treat multipart/form-data+referer as AJAX anymore
+                # because a normal form POST would cause the browser to navigate to the JSON
+                # response (which is undesirable). JSON responses must be requested explicitly
+                # via X-Requested-With or Accept or a query param 'ajax'.
+                if is_ajax:
+                    return Response(json.dumps(resp, ensure_ascii=False), content_type='application/json')
+            except Exception:
+                # ignore and fallback to redirect
+                pass
 
             return request.redirect('/shop/cart')
 
